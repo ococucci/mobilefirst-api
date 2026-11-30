@@ -40,7 +40,7 @@ public class CatalogController {
             + "(Catalogue Castor et api-promo advice)")
     @GetMapping("/catalog/offers")
     public List<Offer> offers(
-            @Parameter(description = "Territoire de l'adresse du client (ex. GUADELOUPE) : seules les offres vendables sur ce territoire")
+            @Parameter(description = "Territoire du catalogue (GUADELOUPE, MARTINIQUE, GUYANE, STMARTIN, STBARTHELEMY) : seules les offres vendables sur ce territoire")
             @RequestParam(required = false) final String territoire) {
         return catalog.offers(territoire);
     }
