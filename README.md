@@ -42,6 +42,7 @@ Les erreurs sortent au format ProblemDetail (RFC 7807) :
 | `POST /customers` | Contrôle Préventel puis création (pas de création si score rouge) | api-scoring, Party |
 | `PUT /customers/{id}` | Étape Client : mise à jour, Préventel relancé si nom, prénom ou date de naissance changent | api-scoring, Party |
 | `GET /customers/{id}/lines` | Lignes mobiles du client (non renvoyées avec le client : demandées seulement pour un changement de forfait, d'options ou de SIM) | Party |
+| `GET /customers/{id}/lines/{msisdn}` | Détail d'une ligne (offre, mensualité, type de SIM, options), demandé quand le vendeur choisit la ligne : la liste peut n'en donner qu'un résumé | Party |
 | `GET /customers/{id}/pending-lines` | Lignes avec une commande en cours | api-order |
 | `POST /customers/{id}/lines/{msisdn}/rescoring` | Re-scoring d'une ligne Card avant changement de forfait | api-scoring |
 | `GET /catalog/offers?territoire=` | Forfaits vendables sur le territoire de l'adresse du client (toutes les offres sans `territoire`), avec pour chacun son niveau, ses options (et leurs incompatibilités), sa remise et l'éligibilité Open ML | Catalogue Castor, api-promo advice |

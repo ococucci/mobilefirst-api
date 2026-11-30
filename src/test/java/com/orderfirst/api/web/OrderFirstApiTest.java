@@ -285,6 +285,17 @@ class OrderFirstApiTest {
     }
 
     @Test
+    void lineDetailByMsisdn() throws Exception {
+        mvc.perform(get("/api/v1/customers/CL-000101/lines/06 90 55 01 23"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.msisdn").value("0690550123"))
+                .andExpect(jsonPath("$.offerId").isNotEmpty())
+                .andExpect(jsonPath("$.options").isArray());
+        mvc.perform(get("/api/v1/customers/CL-000101/lines/0690000000")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/customers/CL-999999/lines/0690550123")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void terminalsCarryPricesByLevelAndColors() throws Exception {
         mvc.perform(get("/api/v1/hardware/terminals"))
                 .andExpect(jsonPath("$[?(@.id == 'ip16-128')].brand").value(hasItem("APPLE")))

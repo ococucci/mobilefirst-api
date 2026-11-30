@@ -78,6 +78,12 @@ public class CustomerController {
         return customers.lines(id);
     }
 
+    @Operation(summary = "Détail d'une ligne du client (offre, mensualité, type de SIM, options), demandé au choix de la ligne")
+    @GetMapping("/{id}/lines/{msisdn}")
+    public Line line(@PathVariable final String id, @PathVariable final String msisdn) {
+        return customers.lineDetail(id, msisdn);
+    }
+
     @Operation(summary = "Lignes du client ayant une commande en cours (api-order)")
     @GetMapping("/{id}/pending-lines")
     public List<String> pendingLines(@PathVariable final String id) {

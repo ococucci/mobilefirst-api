@@ -110,6 +110,14 @@ public class CustomerService {
         return scoring.rescore(customer);
     }
 
+    /** Détail d'une ligne du client (offre, options, SIM...), demandé quand le vendeur choisit la ligne. */
+    public Line lineDetail(final String customerId, final String msisdn) {
+        final var customer = byId(customerId);
+        final var n = Rules.digits(msisdn);
+        return party.line(customer.getId(), n)
+                .orElseThrow(() -> ApiException.notFound("La ligne " + n + " n'appartient pas au client " + customer.getId() + "."));
+    }
+
     public static Line line(final Customer customer, final String msisdn) {
         final var n = Rules.digits(msisdn);
         return customer.getLines().stream().filter(l -> l.getMsisdn().equals(n)).findFirst()

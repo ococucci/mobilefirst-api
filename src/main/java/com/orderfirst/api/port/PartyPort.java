@@ -3,6 +3,7 @@ package com.orderfirst.api.port;
 import com.orderfirst.api.model.Address;
 import com.orderfirst.api.model.Customer;
 import com.orderfirst.api.model.Identity;
+import com.orderfirst.api.model.Line;
 import com.orderfirst.api.model.Score;
 
 import java.util.Optional;
@@ -19,4 +20,14 @@ public interface PartyPort {
     Customer create(Identity identity, Address address, Score score);
 
     Customer update(String id, Identity identity, Address address, Score score);
+
+    /**
+     * Détail d'une ligne du client : offre, mensualité, type de SIM, options... (la liste des lignes du client peut
+     * n'en donner qu'un résumé). Vide si la ligne n'appartient pas au client.
+     *
+     * @param msisdn N° de la ligne, chiffres seuls
+     */
+    default Optional<Line> line(final String customerId, final String msisdn) {
+        return findById(customerId).flatMap(c -> c.getLines().stream().filter(l -> l.getMsisdn().equals(msisdn)).findFirst());
+    }
 }

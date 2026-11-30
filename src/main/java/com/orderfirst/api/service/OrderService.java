@@ -244,7 +244,8 @@ public class OrderService {
             v.check(true, "lineMsisdn", "Choisissez la ligne concernée.");
             return null;
         }
-        final var line = CustomerService.line(customer, r.getLineMsisdn());
+        // Détail de la ligne (offre, options...) : la liste des lignes du client peut n'en donner qu'un résumé.
+        final var line = customers.lineDetail(customer.getId(), r.getLineMsisdn());
         if (!orders.linesWithPendingOrder(List.of(line.getMsisdn())).isEmpty()) {
             throw ApiException.rule("La ligne " + line.getMsisdn() + " a une commande en cours : elle ne peut pas être modifiée.");
         }
