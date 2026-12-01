@@ -2,11 +2,13 @@ package com.orderfirst.api.stub;
 
 import com.orderfirst.api.model.FamilyId;
 import com.orderfirst.api.model.Offer;
+import com.orderfirst.api.model.OfferOption;
 import com.orderfirst.api.model.Promo;
 import com.orderfirst.api.model.Sponsor;
 import com.orderfirst.api.domain.Rules;
 import com.orderfirst.api.port.CataloguePort;
 import com.orderfirst.api.port.EligibleOffersPort;
+import com.orderfirst.api.port.EligibleOptionsPort;
 import com.orderfirst.api.port.PromoAdvicePort;
 import com.orderfirst.api.port.RessourcePort;
 import com.orderfirst.api.port.RhocPort;
@@ -47,6 +49,17 @@ final class CatalogueStubs {
             return StubData.OFFERS.stream()
                     .filter(o -> !o.getId().equals(currentOfferId) && (o.getFamily() == FamilyId.internet) == internet)
                     .map(Offer::getId).toList();
+        }
+    }
+
+    /** Bouchon du service eligibleOptions : toutes les options de l'offre, sauf la montre (vendue seulement avec la montre). */
+    @Stub
+    static class EligibleOptions implements EligibleOptionsPort {
+        @Override
+        public List<String> eligibleOptionIds(final String offerId) {
+            return StubData.OFFERS.stream().filter(o -> o.getId().equals(offerId)).findFirst()
+                    .map(o -> o.getOptions().stream().map(OfferOption::getId).filter(id -> !"montre".equals(id)).toList())
+                    .orElse(List.of());
         }
     }
 

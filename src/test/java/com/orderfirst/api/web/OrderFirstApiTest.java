@@ -306,6 +306,22 @@ class OrderFirstApiTest {
     }
 
     @Test
+    void eligibleOptionsForAnOptionsChange() throws Exception {
+        // Bouchon : la montre n'est pas proposée en modification d'options ; l'option incluse reste dans la liste.
+        mvc.perform(get("/api/v1/eligibleOptions/bl-60"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id").value(hasItem("multisim")))
+                .andExpect(jsonPath("$[*].id").value(not(hasItem("montre"))));
+        mvc.perform(get("/api/v1/eligibleOptions/inconnue")).andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        // Ajouter une option non proposée : refusé.
+        send("/api/v1/orders", """
+                {"flow":"options","customerId":"CL-000101","lineMsisdn":"0690123456","options":["europe","multisim","montre"],
+                 "cgvAccepted":true,"privacyAccepted":true}""")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[?(@.field == 'options')].message").value(hasItem("Option non proposée avec cette offre.")));
+    }
+
+    @Test
     void lineDetailByMsisdn() throws Exception {
         mvc.perform(get("/api/v1/customers/CL-000101/lines/06 90 55 01 23"))
                 .andExpect(status().isOk())

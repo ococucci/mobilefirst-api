@@ -215,14 +215,24 @@ public class OrderService {
 
     private Checked options(final OrderRequest r, final Customer customer, final Validation v) {
         final var line = modifiableLine(r, customer, v);
-        // Les options proposées sont celles de l'offre actuelle de la ligne.
-        final var offer = line == null ? null : catalog.offer(line.getOfferId()).orElse(null);
+        // Les options proposées sont celles de l'offre actuelle de la ligne, limitées au service eligibleOptions
+        // (les options déjà actives sur la ligne restent proposées, pour pouvoir les retirer).
+        final var offer = line == null ? null : catalog.offerWithEligibleOptions(line.getOfferId())
+                .map(o -> withLineOptions(o, line)).orElse(null);
         checkOptions(r, offer, v);
         if (offer != null && !v.has("options")) {
             v.check(Objects.equals(paidOptions(offer, line.getOptions()), paidOptions(offer, r.getOptionsOrEmpty())), "options",
                     "Ajoutez ou retirez au moins une option.");
         }
         return new Checked(line == null ? "" : line.getMsisdn(), 0, customer, offer, line, null);
+    }
+
+    /** Ajoute aux options proposées celles déjà actives sur la ligne (elles doivent pouvoir être retirées). */
+    private Offer withLineOptions(final Offer eligible, final Line line) {
+        final var full = catalog.offer(line.getOfferId()).orElse(eligible);
+        final var kept = full.getOptions().stream()
+                .filter(o -> eligible.getOptions().contains(o) || line.getOptions().contains(o.getId())).toList();
+        return eligible.withOptions(kept);
     }
 
     /** Options payantes choisies : une option incluse ne compte pas comme un ajout ou un retrait. */

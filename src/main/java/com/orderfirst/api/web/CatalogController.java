@@ -2,6 +2,7 @@ package com.orderfirst.api.web;
 
 import com.orderfirst.api.model.Country;
 import com.orderfirst.api.model.Offer;
+import com.orderfirst.api.model.OfferOption;
 import com.orderfirst.api.model.SimReason;
 import com.orderfirst.api.domain.ReferenceData;
 import com.orderfirst.api.port.CountryPort;
@@ -53,6 +54,12 @@ public class CatalogController {
             @Parameter(description = "Territoire du catalogue (GUADELOUPE, MARTINIQUE, GUYANE, STMARTIN, STBARTHELEMY)")
             @RequestParam(required = false) final String territoire) {
         return catalog.eligibleOffers(offerId, territoire);
+    }
+
+    @Operation(summary = "Options proposées en modification d'options pour une ligne de cette offre (service eligibleOptions)")
+    @GetMapping("/eligibleOptions/{offerId}")
+    public List<OfferOption> eligibleOptions(@PathVariable final String offerId) {
+        return catalog.eligibleOptions(offerId);
     }
 
     @Operation(summary = "Raisons de changement de SIM (frais de 10 € pour perte ou vol)")

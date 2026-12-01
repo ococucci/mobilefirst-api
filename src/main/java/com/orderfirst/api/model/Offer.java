@@ -120,6 +120,11 @@ public class Offer {
         return new Offer(id, family, level, label, detail, price, openMl, options, promo);
     }
 
+    /** Copie de l'offre avec d'autres options (ex. seulement celles proposées en modification d'options). */
+    public Offer withOptions(final List<OfferOption> otherOptions) {
+        return new Offer(id, family, level, label, detail, price, openMl, otherOptions, promo);
+    }
+
     @Override
     public boolean equals(final Object o) {
         return this == o || o instanceof final Offer that
