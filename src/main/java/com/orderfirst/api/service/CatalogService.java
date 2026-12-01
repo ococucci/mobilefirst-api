@@ -3,10 +3,12 @@ package com.orderfirst.api.service;
 import com.orderfirst.api.domain.Rules;
 import com.orderfirst.api.model.Offer;
 import com.orderfirst.api.port.CataloguePort;
+import com.orderfirst.api.port.EligibleOffersPort;
 import com.orderfirst.api.port.PromoAdvicePort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 
 /** Offres complètes : catalogue Castor (offres et options) et remise api-promo advice. */
@@ -14,8 +16,10 @@ import java.util.Optional;
 public class CatalogService {
     private final CataloguePort catalogue;
     private final PromoAdvicePort promos;
+    private final EligibleOffersPort eligibleOffers;
 
-    public CatalogService(final CataloguePort catalogue, final PromoAdvicePort promos) {
+    public CatalogService(final CataloguePort catalogue, final PromoAdvicePort promos, final EligibleOffersPort eligibleOffers) {
+        this.eligibleOffers = eligibleOffers;
         this.catalogue = catalogue;
         this.promos = promos;
     }
@@ -23,6 +27,20 @@ public class CatalogService {
     /** Offres vendables sur le territoire de l'adresse du client (toutes si le territoire n'est pas précisé). */
     public List<Offer> offers(final String territoire) {
         return catalogue.offers(Rules.isBlank(territoire) ? null : territoire.trim()).stream().map(this::withPromo).toList();
+    }
+
+    /**
+     * Offres compatibles avec l'offre actuelle d'une ligne (service eligibleOffers), vendables sur le territoire, avec
+     * leurs remises, dans l'ordre du catalogue.
+     */
+    public List<Offer> eligibleOffers(final String currentOfferId, final String territoire) {
+        final var ids = Set.copyOf(eligibleOffers.eligibleOfferIds(currentOfferId));
+        return offers(territoire).stream().filter(o -> ids.contains(o.getId()) && !o.getId().equals(currentOfferId)).toList();
+    }
+
+    /** L'offre est proposée en changement de forfait depuis l'offre actuelle. */
+    public boolean isEligible(final String currentOfferId, final String offerId) {
+        return eligibleOffers.eligibleOfferIds(currentOfferId).contains(offerId) && !offerId.equals(currentOfferId);
     }
 
     /** Offre par identifiant, quel que soit le territoire. */

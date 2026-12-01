@@ -285,6 +285,27 @@ class OrderFirstApiTest {
     }
 
     @Test
+    void eligibleOffersForAPlanChange() throws Exception {
+        // Depuis une offre mobile : les autres offres mobiles, pas les offres Internet ni l'offre actuelle.
+        mvc.perform(get("/api/v1/eligibleOffers/bl-60"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id").value(hasItem("bl-120")))
+                .andExpect(jsonPath("$[*].id").value(hasItem("nb-10")))
+                .andExpect(jsonPath("$[*].id").value(not(hasItem("bl-60"))))
+                .andExpect(jsonPath("$[*].id").value(not(hasItem("ie-4g"))))
+                .andExpect(jsonPath("$[?(@.id == 'bl-120')].options").isNotEmpty());
+        mvc.perform(get("/api/v1/eligibleOffers/ie-4g")).andExpect(jsonPath("$[*].id").value(hasItem("home-5g")))
+                .andExpect(jsonPath("$[*].id").value(not(hasItem("bl-60"))));
+        mvc.perform(get("/api/v1/eligibleOffers/inconnue")).andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        // Changement de forfait vers une offre non compatible : refusé.
+        send("/api/v1/contracts", """
+                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550123","offerId":"ie-4g"}""")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[?(@.field == 'offerId')].message")
+                        .value(hasItem("Cette offre n'est pas proposée depuis l'offre actuelle de la ligne.")));
+    }
+
+    @Test
     void lineDetailByMsisdn() throws Exception {
         mvc.perform(get("/api/v1/customers/CL-000101/lines/06 90 55 01 23"))
                 .andExpect(status().isOk())

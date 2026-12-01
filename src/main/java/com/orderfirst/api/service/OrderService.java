@@ -205,6 +205,8 @@ public class OrderService {
         }
         final var offer = offer(r.getOfferId(), score, v);
         v.check(offer != null && line != null && offer.getId().equals(line.getOfferId()), "offerId", "Choisissez une offre différente de l'offre actuelle.");
+        v.check(offer != null && line != null && !offer.getId().equals(line.getOfferId()) && !catalog.isEligible(line.getOfferId(), offer.getId()),
+                "offerId", "Cette offre n'est pas proposée depuis l'offre actuelle de la ligne.");
         checkOptions(r, offer, v);
         openMl(r, offer, line, v);
         // Passage à une Carte Prépayée : son tarif unique est à régler en caisse.

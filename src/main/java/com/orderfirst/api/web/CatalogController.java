@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -43,6 +44,15 @@ public class CatalogController {
             @Parameter(description = "Territoire du catalogue (GUADELOUPE, MARTINIQUE, GUYANE, STMARTIN, STBARTHELEMY) : seules les offres vendables sur ce territoire")
             @RequestParam(required = false) final String territoire) {
         return catalog.offers(territoire);
+    }
+
+    @Operation(summary = "Offres compatibles avec l'offre actuelle d'une ligne, pour un changement de forfait (service eligibleOffers)")
+    @GetMapping("/eligibleOffers/{offerId}")
+    public List<Offer> eligibleOffers(
+            @PathVariable final String offerId,
+            @Parameter(description = "Territoire du catalogue (GUADELOUPE, MARTINIQUE, GUYANE, STMARTIN, STBARTHELEMY)")
+            @RequestParam(required = false) final String territoire) {
+        return catalog.eligibleOffers(offerId, territoire);
     }
 
     @Operation(summary = "Raisons de changement de SIM (frais de 10 € pour perte ou vol)")

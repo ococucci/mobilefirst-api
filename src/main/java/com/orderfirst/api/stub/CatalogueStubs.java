@@ -1,10 +1,12 @@
 package com.orderfirst.api.stub;
 
+import com.orderfirst.api.model.FamilyId;
 import com.orderfirst.api.model.Offer;
 import com.orderfirst.api.model.Promo;
 import com.orderfirst.api.model.Sponsor;
 import com.orderfirst.api.domain.Rules;
 import com.orderfirst.api.port.CataloguePort;
+import com.orderfirst.api.port.EligibleOffersPort;
 import com.orderfirst.api.port.PromoAdvicePort;
 import com.orderfirst.api.port.RessourcePort;
 import com.orderfirst.api.port.RhocPort;
@@ -26,6 +28,25 @@ final class CatalogueStubs {
         @Override
         public List<Offer> offers(final String territoire) {
             return StubData.OFFERS;
+        }
+    }
+
+    /**
+     * Bouchon du service eligibleOffers : depuis une offre mobile (bloquée, non bloquée, Carte Prépayée), toutes les
+     * autres offres mobiles ; depuis une offre Internet, les autres offres Internet.
+     */
+    @Stub
+    static class EligibleOffers implements EligibleOffersPort {
+        @Override
+        public List<String> eligibleOfferIds(final String currentOfferId) {
+            final var current = StubData.OFFERS.stream().filter(o -> o.getId().equals(currentOfferId)).findFirst().orElse(null);
+            if (current == null) {
+                return List.of();
+            }
+            final boolean internet = current.getFamily() == FamilyId.internet;
+            return StubData.OFFERS.stream()
+                    .filter(o -> !o.getId().equals(currentOfferId) && (o.getFamily() == FamilyId.internet) == internet)
+                    .map(Offer::getId).toList();
         }
     }
 
