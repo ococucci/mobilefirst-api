@@ -22,8 +22,6 @@ public final class ReferenceData {
                 new SimReason("autre", "Autre", false));
     }
 
-    public static final List<String> DONOR_OPERATORS = List.of("SFR Caraibes", "FREE", "Dauphin Telecom", "UTS", "DIGICEL");
-
     /** Frais de changement de SIM pour perte ou vol, à régler en caisse. */
     public static final double SIM_LOSS_FEE = 10;
 }

@@ -15,6 +15,8 @@ import com.orderfirst.api.model.NumberMode;
 import com.orderfirst.api.model.Offer;
 import com.orderfirst.api.model.OrderRequest;
 import com.orderfirst.api.model.OrderValidated;
+import com.orderfirst.api.model.Address;
+import com.orderfirst.api.model.PortabilityEligibility;
 import com.orderfirst.api.model.ProductRef;
 import com.orderfirst.api.model.Score;
 import com.orderfirst.api.model.Sponsor;
@@ -24,6 +26,7 @@ import com.orderfirst.api.domain.ApiException;
 import com.orderfirst.api.domain.Rules;
 import com.orderfirst.api.domain.Validation;
 import com.orderfirst.api.port.CountryPort;
+import com.orderfirst.api.port.PnmPort;
 import com.orderfirst.api.port.DocumentPort;
 import com.orderfirst.api.port.ImlPort;
 import com.orderfirst.api.port.ManagePaymentPort;
@@ -67,6 +70,7 @@ public class OrderService {
     private final ManagePaymentPort payments;
     private final Clock clock;
     private final CountryPort countries;
+    private final PnmPort pnm;
     /** Montant dû en caisse par commande, pour contrôler l'encaissement. */
     private final Map<String, Double> cashDueByOrder = new ConcurrentHashMap<>();
 
@@ -74,7 +78,7 @@ public class OrderService {
                         final RessourcePort ressource, final ScoringPort scoring, final SiFinancierPort siFinancier,
                         final ImlPort iml, final DocumentPort documents, final OrderPort orders,
                         final OrderEventPublisher bus, final ManagePaymentPort payments, final Clock clock,
-                        final CountryPort countries) {
+                        final CountryPort countries, final PnmPort pnm) {
         this.customers = customers;
         this.catalog = catalog;
         this.rhoc = rhoc;
@@ -88,6 +92,7 @@ public class OrderService {
         this.payments = payments;
         this.clock = clock;
         this.countries = countries;
+        this.pnm = pnm;
     }
 
 
@@ -195,7 +200,7 @@ public class OrderService {
         Rules.withTerritoire(r.getBillingAddress());
         v.identity("holder", r.getHolder(), true, today()).address("billingAddress", r.getBillingAddress())
                 .country("holder.nationalite", r.getHolder() == null ? null : r.getHolder().getNationalite(), countries::exists);
-        number(r.getNumber(), v);
+        number(r.getNumber(), r.getBillingAddress(), v);
         final var offer = offer(r.getOfferId(), customer.getScore(), v);
         checkOptions(r, offer, v);
         openMl(r, offer, null, v);
@@ -287,7 +292,7 @@ public class OrderService {
         return line;
     }
 
-    private void number(final NumberChoice n, final Validation v) {
+    private void number(final NumberChoice n, final Address billingAddress, final Validation v) {
         if (n == null || n.getMode() == null) {
             v.check(true, "number.mode", "Choisissez le numéro d'appel.");
             return;
@@ -310,13 +315,30 @@ public class OrderService {
         } else {
             v.check(!Rules.isValidMsisdn(n.getPortedMsisdn()), "number.portedMsisdn", Validation.MSISDN_MESSAGE);
         }
-        v.check(n.getOperator() == null || !ReferenceData.DONOR_OPERATORS.contains(n.getOperator()), "number.operator", "L'opérateur donneur est obligatoire.");
+        v.check(!pnm.isOperator(n.getOperator()), "number.operator", "L'opérateur donneur est obligatoire.");
         if (isBlank(n.getPortingDate())) {
             v.check(true, "number.portingDate", "La date d'exécution du portage est obligatoire.");
         } else {
             final var date = Validation.parseDate(n.getPortingDate());
-            v.check(date == null || date.isBefore(today()), "number.portingDate", "La date ne peut pas être dans le passé.");
+            if (date == null || date.isBefore(today())) {
+                v.check(true, "number.portingDate", "La date ne peut pas être dans le passé.");
+            } else {
+                // Jours de bascule possibles selon PNM (jours ouvrés, délai minimal de portage, 60 jours au plus).
+                v.check(!pnm.businessDays().contains(date), "number.portingDate", "Le portage n'est pas possible à cette date : choisissez un jour proposé.");
+            }
         }
+        // Éligibilité PNM du couple numéro / RIO, une fois les champs au bon format.
+        if (!v.has("number.rio") && !v.has("number.portedMsisdn") && !v.has("number.operator")) {
+            final var eligibility = pnm.eligibilityIn(Rules.digits(n.getPortedMsisdn()), Rules.compact(n.getRio()), n.getOperator(),
+                    billingAddress == null ? null : billingAddress.getCodePostal());
+            v.check(!eligibility.eligible(), "number.rio", portabilityRefusal(eligibility));
+        }
+    }
+
+    /** Message d'erreur d'une portabilité refusée par PNM, avec ses raisons. */
+    static String portabilityRefusal(final PortabilityEligibility eligibility) {
+        final var reasons = eligibility.reasons().stream().map(PortabilityEligibility.Reason::label).toList();
+        return "Portabilité refusée" + (reasons.isEmpty() ? "." : " : " + String.join(" ", reasons));
     }
 
     private Offer offer(final String offerId, final Score score, final Validation v) {

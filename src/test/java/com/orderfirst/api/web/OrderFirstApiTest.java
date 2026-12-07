@@ -29,6 +29,7 @@ import java.util.List;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.hamcrest.Matchers.empty;
@@ -531,15 +532,57 @@ class OrderFirstApiTest {
         final var holder = MARIE.replace("Dupont", "Orange");
         final var order = """
                 {"flow":"acquisition","customerId":"%s","holder":%s,"billingAddress":%s,
-                 "number":{"mode":"portabilite","rio":"01P123456ABC","portedMsisdn":"0690112233","operator":"FREE","portingDate":"%s"},
+                 "number":{"mode":"portabilite","rio":"03P123456ABC","portedMsisdn":"0690112233","operator":"03","portingDate":"%s"},
                  "offer":{"id":"%s"},"sim":{"type":"physique","iccid":"8933010000000000027"}}""";
-        send("/api/v1/orders", order.formatted(id, holder, ADDRESS, TODAY, "bl-60"))
+        final var portingDay = firstBusinessDay();
+        send("/api/v1/orders", order.formatted(id, holder, ADDRESS, portingDay, "bl-60"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[?(@.field == 'offer')].message").value(hasItem("Score orange : seule l'offre Carte Prépayée est vendable.")));
-        final var prepaid = order.formatted(id, holder, ADDRESS, TODAY, "pp-classique");
+        final var prepaid = order.formatted(id, holder, ADDRESS, portingDay, "pp-classique");
         send("/api/v1/orders", confirmed(prepaid, contract(prepaid)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.cashDue").value(10.0));
+    }
+
+    /** Premier jour de portage proposé par PNM. */
+    private String firstBusinessDay() throws Exception {
+        return mvc.perform(get("/api/v1/portability/business-days")).andReturn().getResponse().getContentAsString()
+                .replaceAll("^\\[\"([^\"]+)\".*", "$1");
+    }
+
+    @Test
+    void portabilityIsCheckedWithPnm() throws Exception {
+        mvc.perform(get("/api/v1/catalog/donor-operators")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '03')].label").value(hasItem("Free Caraïbe")));
+        // Jours ouvrés seulement, au plus tôt le 2e jour ouvré suivant.
+        final var days = mvc.perform(get("/api/v1/portability/business-days")).andExpect(status().isOk())
+                .andExpect(jsonPath("$").isNotEmpty()).andReturn().getResponse().getContentAsString();
+        assertFalse(days.contains("\"" + TODAY + "\""));
+        // Contrôle à la saisie : RIO d'un autre opérateur et numéro non portable.
+        send("/api/v1/portability/eligibility-checks", """
+                {"msisdn":"0690112233","rio":"03P123456ABC","operator":"03"}""")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.eligible").value(true));
+        send("/api/v1/portability/eligibility-checks", """
+                {"msisdn":"0690000666","rio":"02P123456ABC","operator":"03"}""")
+                .andExpect(jsonPath("$.eligible").value(false))
+                .andExpect(jsonPath("$.reasons[*].code").value(hasItem("RIO_OPD")))
+                .andExpect(jsonPath("$.reasons[*].code").value(hasItem("MSISDN_INCONNU")));
+        send("/api/v1/portability/eligibility-checks", """
+                {"msisdn":"0690112233","rio":"03X","operator":"99"}""")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[*].field").value(hasItem("rio")))
+                .andExpect(jsonPath("$.errors[*].field").value(hasItem("operator")));
+        // Revérifié à la commande : RIO refusé par PNM et date de portage hors des jours proposés.
+        final var order = """
+                {"flow":"acquisition","customerId":"CL-000101","holder":%s,"billingAddress":%s,
+                 "number":{"mode":"portabilite","rio":"02P123456ABC","portedMsisdn":"0690112233","operator":"03","portingDate":"%s"},
+                 "offer":{"id":"bl-60"},"sim":{"type":"physique","iccid":"8933010000000000027"}}""";
+        send("/api/v1/contracts", order.formatted(MARIE, ADDRESS, TODAY))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[?(@.field == 'number.rio')].message")
+                        .value(hasItem("Portabilité refusée : Le RIO ne correspond pas à l'opérateur donneur.")))
+                .andExpect(jsonPath("$.errors[?(@.field == 'number.portingDate')].message")
+                        .value(hasItem("Le portage n'est pas possible à cette date : choisissez un jour proposé.")));
     }
 
     @Test

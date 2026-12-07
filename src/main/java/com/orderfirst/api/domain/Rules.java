@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 /** Règles de gestion et contrôles de saisie (section 2 de la cinématique), identiques à ceux du front. */
 public final class Rules {
     private static final Pattern MSISDN = Pattern.compile("^0[67]\\d{8}$");
-    private static final Pattern RIO = Pattern.compile("^\\d{2}[PE][A-Z0-9]{6}[A-Z0-9]{3}$");
+    private static final Pattern RIO = Pattern.compile("^\\d{2}[PE][A-Z0-9]{6}[A-Z0-9+]{3}$");
     private static final Pattern IBAN = Pattern.compile("^[A-Z]{2}\\d{2}[A-Z0-9]{10,30}$");
     private static final Pattern ICCID = Pattern.compile("^89\\d{17,18}$");
     private static final Pattern IMEI = Pattern.compile("^\\d{15}$");

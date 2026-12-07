@@ -74,12 +74,6 @@ public class CatalogController {
         return countries.countries();
     }
 
-    @Operation(summary = "Opérateurs donneurs pour la portabilité")
-    @GetMapping("/catalog/donor-operators")
-    public List<String> donorOperators() {
-        return ReferenceData.DONOR_OPERATORS;
-    }
-
     @Operation(summary = "Numéros de mobile disponibles (api ressource)")
     @GetMapping("/numbers/available")
     public List<String> availableNumbers() {

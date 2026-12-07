@@ -48,7 +48,10 @@ Les erreurs sortent au format ProblemDetail (RFC 7807) :
 | `GET /catalog/offers?territoire=` | Forfaits vendables sur le territoire de l'adresse du client (toutes les offres sans `territoire`), avec pour chacun son niveau, ses options (et leurs incompatibilités), sa remise et l'éligibilité Open ML | Catalogue Castor, api-promo advice |
 | `GET /eligibleOffers/{offerId}?territoire=` | Offres compatibles avec l'offre actuelle d'une ligne, proposées pour un changement de forfait (sans l'offre actuelle) | Service eligibleOffers, Castor, api-promo advice |
 | `GET /eligibleOptions/{offerId}` | Options proposées en modification d'options pour une ligne de cette offre (les options incluses restent dans la liste) | Service eligibleOptions, Castor |
-| `GET /catalog/sim-reasons`, `GET /catalog/donor-operators` | Listes de référence | — |
+| `GET /catalog/sim-reasons` | Liste de référence | — |
+| `GET /catalog/donor-operators` | Opérateurs donneurs pour la portabilité : `id` (code opérateur sur 2 chiffres) et `label` | API PNM (`GET /operator`) |
+| `GET /portability/business-days` | Dates de portage possibles : jours ouvrés, à partir du 2e jour ouvré suivant, sur 60 jours | API PNM (`GET /businessDays`) |
+| `POST /portability/eligibility-checks` | Éligibilité d'un numéro et de son RIO à la portabilité entrante (`msisdn`, `rio`, `operator`, `postalCode` facultatif) : `eligible` et `reasons` (`code`, `label`) | API PNM (`POST /eligibility/in`) |
 | `GET /catalog/countries` | Pays (`id`, `label`) pour la nationalité d'origine ; `identity.nationalite` contient l'`id` du pays | Référentiel des pays (bouchon : codes ISO 3166-1 alpha-2) |
 | `GET /numbers/available` | Numéros de mobile disponibles | api ressource |
 | `POST /open-ml/sponsor-checks` | Recherche du sponsor Open ML par N° de mobile ou ND : nom, prénom et `tokenId` (jeton RHOC) | api RHOC |
@@ -68,7 +71,7 @@ Le même corps sert à générer le contrat puis à valider la commande. Les cha
 
 | `flow` | Champs |
 | --- | --- |
-| `acquisition` | `holder`, `billingAddress`, `number` (`nouveau` + `msisdn`, ou `portabilite` + `rio`, `portedMsisdn`, `operator`, `portingDate`), `offer` (`{ "id": … }`, le serveur complète `bscsId` et `libelle` depuis le catalogue), `options` (liste de `{ "id": … }`, complétées de même), `promo` (remise api-promo advice de l'offre, pas Open ML : fixée par le serveur d'après le catalogue, `null` si l'offre n'en a pas), `openMlSponsor` (sponsor renvoyé par la recherche RHOC : `msisdn`, `lastName`, `firstName`, `tokenId`), `openMlConditionsAccepted`, `sim` (`type`, `iccid`), `terminal` (`id` du modèle, `colorId`, `imei`), `ibanToken` (tel que renvoyé par `POST /sepa-mandates`) |
+| `acquisition` | `holder`, `billingAddress`, `number` (`nouveau` + `msisdn`, ou `portabilite` + `rio`, `portedMsisdn`, `operator` (code de l'opérateur donneur), `portingDate` (un des jours de `GET /portability/business-days`) ; l'éligibilité PNM est revérifiée à la commande), `offer` (`{ "id": … }`, le serveur complète `bscsId` et `libelle` depuis le catalogue), `options` (liste de `{ "id": … }`, complétées de même), `promo` (remise api-promo advice de l'offre, pas Open ML : fixée par le serveur d'après le catalogue, `null` si l'offre n'en a pas), `openMlSponsor` (sponsor renvoyé par la recherche RHOC : `msisdn`, `lastName`, `firstName`, `tokenId`), `openMlConditionsAccepted`, `sim` (`type`, `iccid`), `terminal` (`id` du modèle, `colorId`, `imei`), `ibanToken` (tel que renvoyé par `POST /sepa-mandates`) |
 | `forfait` | `lineMsisdn`, `offer` (`{ "id": … }`, le serveur complète `bscsId` et `libelle` depuis le catalogue), `options` (liste de `{ "id": … }`, complétées de même), `promo` (remise api-promo advice de l'offre, pas Open ML : fixée par le serveur d'après le catalogue, `null` si l'offre n'en a pas), `openMlSponsor` (sponsor renvoyé par la recherche RHOC : `msisdn`, `lastName`, `firstName`, `tokenId`), `openMlConditionsAccepted` |
 | `options` | `lineMsisdn`, `options` (liste complète souhaitée de `{ "id": … }` : le serveur calcule ajouts et retraits) |
 | `sim` | `lineMsisdn`, `simReason`, `sim` |
