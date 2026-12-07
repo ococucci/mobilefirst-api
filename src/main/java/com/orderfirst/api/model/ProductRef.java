@@ -3,7 +3,7 @@ package com.orderfirst.api.model;
 import java.util.Objects;
 
 /**
- * Référence à une offre ou à une option du catalogue dans la commande : identifiant catalogue, identifiant BSCS et
+ * Référence à une offre, une option ou une remise du catalogue dans la commande : identifiant catalogue, identifiant BSCS et
  * libellé. Le serveur reprend l'identifiant BSCS et le libellé du catalogue à la validation de la commande.
  */
 public class ProductRef {
@@ -26,6 +26,10 @@ public class ProductRef {
 
     public static ProductRef of(final OfferOption option) {
         return new ProductRef(option.getId(), option.getBscsId(), option.getLabel());
+    }
+
+    public static ProductRef of(final Promo promo) {
+        return new ProductRef(promo.getId(), promo.getBscsId(), promo.getLabel());
     }
 
     public String getId() {

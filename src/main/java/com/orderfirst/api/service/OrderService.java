@@ -168,7 +168,7 @@ public class OrderService {
     }
 
     /**
-     * Références de la commande telles que dans le catalogue : identifiant BSCS et libellé de l'offre et des options
+     * Références de la commande telles que dans le catalogue : identifiant BSCS et libellé de l'offre, de sa remise et des options
      * (ceux envoyés par le front ne font pas foi).
      */
     private static void normalizeRefs(final OrderRequest r, final Offer offer) {
@@ -177,6 +177,10 @@ public class OrderService {
         }
         if (r.getOffer() != null && offer.getId().equals(r.getOfferId())) {
             r.setOffer(ProductRef.of(offer));
+            // Remise api-promo advice de l'offre (pas Open ML) : celle du catalogue, quelle que soit celle envoyée.
+            r.setPromo(offer.getPromo() == null ? null : ProductRef.of(offer.getPromo()));
+        } else {
+            r.setPromo(null);
         }
         if (r.getOptions() != null) {
             r.setOptions(r.getOptionsOrEmpty().stream()

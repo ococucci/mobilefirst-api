@@ -68,8 +68,8 @@ Le même corps sert à générer le contrat puis à valider la commande. Les cha
 
 | `flow` | Champs |
 | --- | --- |
-| `acquisition` | `holder`, `billingAddress`, `number` (`nouveau` + `msisdn`, ou `portabilite` + `rio`, `portedMsisdn`, `operator`, `portingDate`), `offer` (`{ "id": … }`, le serveur complète `bscsId` et `libelle` depuis le catalogue), `options` (liste de `{ "id": … }`, complétées de même), `openMlSponsor` (sponsor renvoyé par la recherche RHOC : `msisdn`, `lastName`, `firstName`, `tokenId`), `openMlConditionsAccepted`, `sim` (`type`, `iccid`), `terminal` (`id` du modèle, `colorId`, `imei`), `ibanToken` (tel que renvoyé par `POST /sepa-mandates`) |
-| `forfait` | `lineMsisdn`, `offer` (`{ "id": … }`, le serveur complète `bscsId` et `libelle` depuis le catalogue), `options` (liste de `{ "id": … }`, complétées de même), `openMlSponsor` (sponsor renvoyé par la recherche RHOC : `msisdn`, `lastName`, `firstName`, `tokenId`), `openMlConditionsAccepted` |
+| `acquisition` | `holder`, `billingAddress`, `number` (`nouveau` + `msisdn`, ou `portabilite` + `rio`, `portedMsisdn`, `operator`, `portingDate`), `offer` (`{ "id": … }`, le serveur complète `bscsId` et `libelle` depuis le catalogue), `options` (liste de `{ "id": … }`, complétées de même), `promo` (remise api-promo advice de l'offre, pas Open ML : fixée par le serveur d'après le catalogue, `null` si l'offre n'en a pas), `openMlSponsor` (sponsor renvoyé par la recherche RHOC : `msisdn`, `lastName`, `firstName`, `tokenId`), `openMlConditionsAccepted`, `sim` (`type`, `iccid`), `terminal` (`id` du modèle, `colorId`, `imei`), `ibanToken` (tel que renvoyé par `POST /sepa-mandates`) |
+| `forfait` | `lineMsisdn`, `offer` (`{ "id": … }`, le serveur complète `bscsId` et `libelle` depuis le catalogue), `options` (liste de `{ "id": … }`, complétées de même), `promo` (remise api-promo advice de l'offre, pas Open ML : fixée par le serveur d'après le catalogue, `null` si l'offre n'en a pas), `openMlSponsor` (sponsor renvoyé par la recherche RHOC : `msisdn`, `lastName`, `firstName`, `tokenId`), `openMlConditionsAccepted` |
 | `options` | `lineMsisdn`, `options` (liste complète souhaitée de `{ "id": … }` : le serveur calcule ajouts et retraits) |
 | `sim` | `lineMsisdn`, `simReason`, `sim` |
 
@@ -96,7 +96,7 @@ Chaque offre de `GET /catalog/offers` porte ce qui dépend d'elle :
 - `options` : options proposées avec cette offre, à un prix propre à l'offre ; une option `included` est gratuite
   et toujours active ; `incompatibleOptions` liste les identifiants des options qui ne peuvent pas être actives en
   même temps qu'elle (l'incompatibilité vaut dans les deux sens, même déclarée d'un seul côté) ;
-- `promo` : remise api-promo advice, appliquée automatiquement (`monthlyDiscount`, `durationMonths`) ; une seule
+- `promo` : remise api-promo advice, appliquée automatiquement (`bscsId`, `monthlyDiscount`, `durationMonths`) ; une seule
   par offre (les remises ne se cumulent pas), `null` si l'offre n'en a pas.
 
 Une commande ne peut porter que des options proposées avec l'offre choisie (ou, pour une modification d'options,

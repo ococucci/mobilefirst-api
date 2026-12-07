@@ -231,7 +231,7 @@ class OrderFirstApiTest {
         final var token = sponsorToken("0690 65 43 21");
         final var order = """
                 {"flow":"acquisition","customerId":"CL-000101","holder":%s,"billingAddress":%s,
-                 "number":{"mode":"nouveau","msisdn":"0690123481"},"offer":{"id":"bl-60","bscsId":"999","libelle":"falsifié"},"options":[{"id":"multisim"}],
+                 "number":{"mode":"nouveau","msisdn":"0690123481"},"offer":{"id":"bl-60","bscsId":"999","libelle":"falsifié"},"promo":{"id":"promo-x","bscsId":"1","libelle":"faux"},"options":[{"id":"multisim"}],
                  "openMlSponsor":{"msisdn":"590690654321","lastName":"falsifié","tokenId":"%s"},"openMlConditionsAccepted":true,
                  "sim":{"type":"physique","iccid":"8933 0100 0000 0000 019"},
                  "terminal":{"id":"sam-a15","colorId":"sam-a15-noir","imei":"490154203237518"},%s}"""
@@ -255,6 +255,8 @@ class OrderFirstApiTest {
         // Offre et options référencées avec l'identifiant BSCS et le libellé du catalogue (pas ceux envoyés par le front).
         assertEquals(new ProductRef("bl-60", "1092", "Forfait bloqué 60 Go"), published().getOrder().getOffer());
         assertEquals("303", published().getOrder().getOptions().get(0).getBscsId());
+        // Remise de l'offre (api-promo advice) : celle du catalogue, pas celle envoyée.
+        assertEquals(new ProductRef("promo-10e-6m", "2201", "−10 € / 6 mois"), published().getOrder().getPromo());
         assertEquals("multisim", published().getOrder().getOptions().get(0).getId());
         // Sponsor (nom et prénom selon RHOC) et jeton de la vérification conservés avec la commande.
         assertEquals(new OpenMlApplied("OPENML_10E", "Open ML −10 €/mois", "0690654321", "MARTIN", "JULIEN", token, 10), offer.getOpenMl());
@@ -281,6 +283,7 @@ class OrderFirstApiTest {
                 .andExpect(jsonPath("$[?(@.id == 'pp-classique')].openMl.eligible").value(hasItem(false)))
                 .andExpect(jsonPath("$[?(@.id == 'bl-60')].openMl.id").value(hasItem("OPENML_10E")))
                 .andExpect(jsonPath("$[?(@.id == 'bl-60')].bscsId").value(hasItem("1092")))
+                .andExpect(jsonPath("$[?(@.id == 'bl-60')].promo.bscsId").value(hasItem("2201")))
                 .andExpect(jsonPath("$[?(@.id == 'bl-60')].options[?(@.id == 'multisim')].bscsId").value(hasItem("303")))
                 .andExpect(jsonPath("$[?(@.id == 'bl-60')].openMl.label").value(hasItem("Open ML −10 €/mois")))
                 .andExpect(jsonPath("$[?(@.id == 'bl-20')].openMl.label").value(hasItem("Open ML −5 €/mois")))
@@ -559,11 +562,13 @@ class OrderFirstApiTest {
     @Test
     void cardLineChangesPlanWithoutOpenMl() throws Exception {
         final var order = """
-                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550124","offer":{"id":"nb-10"},"openMlSponsor":{"msisdn":"0690654321"}}""";
+                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550124","offer":{"id":"nb-10"},"promo":{"id":"promo-10e-6m"},"openMlSponsor":{"msisdn":"0690654321"}}""";
         send("/api/v1/contracts", order).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("openMlSponsor"));
         final var withoutOpenMl = order.replace(",\"openMlSponsor\":{\"msisdn\":\"0690654321\"}", "");
         send("/api/v1/orders", confirmed(withoutOpenMl, contract(withoutOpenMl))).andExpect(status().isCreated());
+        // Forfait 10 Go sans remise : la promo envoyée n'est pas gardée.
+        assertNull(published().getOrder().getPromo());
         mvc.perform(get("/api/v1/customers/CL-000101/pending-lines")).andExpect(jsonPath("$").value(hasItem("0690550124")));
     }
 

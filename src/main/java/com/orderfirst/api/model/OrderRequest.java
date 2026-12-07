@@ -19,6 +19,8 @@ import java.util.Objects;
  * <p>
  * offer et options sont des références au catalogue ({@link ProductRef} : id, bscsId, libelle) ; seul l'id est
  * obligatoire, le serveur reprend l'identifiant BSCS et le libellé du catalogue à la validation.
+ * promo est la remise api-promo advice de l'offre (pas la remise Open ML), aussi en {@link ProductRef} : le serveur la
+ * fixe d'après le catalogue (null si l'offre n'a pas de remise ou pour une modification d'options).
  * <p>
  * Remise Open ML : openMlSponsor, le sponsor renvoyé par POST /open-ml/sponsor-checks (msisdn, lastName, firstName,
  * tokenId), et openMlConditionsAccepted (le client accepte les 3 conditions ou est titulaire de la ligne du sponsor).
@@ -33,6 +35,7 @@ public class OrderRequest {
     private Address billingAddress;
     private NumberChoice number;
     private ProductRef offer;
+    private ProductRef promo;
     private List<ProductRef> options;
     private Sponsor openMlSponsor;
     private Boolean openMlConditionsAccepted;
@@ -123,6 +126,14 @@ public class OrderRequest {
 
     public void setOffer(final ProductRef offer) {
         this.offer = offer;
+    }
+
+    public ProductRef getPromo() {
+        return promo;
+    }
+
+    public void setPromo(final ProductRef promo) {
+        this.promo = promo;
     }
 
     public List<ProductRef> getOptions() {
@@ -234,16 +245,16 @@ public class OrderRequest {
     @Override
     public boolean equals(final Object o) {
         return this == o || o instanceof final OrderRequest that
-                && Objects.equals(flow, that.flow) && Objects.equals(customerId, that.customerId) && Objects.equals(lineMsisdn, that.lineMsisdn) && Objects.equals(holder, that.holder) && Objects.equals(billingAddress, that.billingAddress) && Objects.equals(number, that.number) && Objects.equals(offer, that.offer) && Objects.equals(options, that.options) && Objects.equals(openMlSponsor, that.openMlSponsor) && Objects.equals(openMlConditionsAccepted, that.openMlConditionsAccepted) && Objects.equals(sim, that.sim) && Objects.equals(terminal, that.terminal) && Objects.equals(ibanToken, that.ibanToken) && Objects.equals(simReason, that.simReason) && Objects.equals(contractRef, that.contractRef) && Objects.equals(contractSigned, that.contractSigned) && Objects.equals(cgvAccepted, that.cgvAccepted) && Objects.equals(privacyAccepted, that.privacyAccepted);
+                && Objects.equals(flow, that.flow) && Objects.equals(customerId, that.customerId) && Objects.equals(lineMsisdn, that.lineMsisdn) && Objects.equals(holder, that.holder) && Objects.equals(billingAddress, that.billingAddress) && Objects.equals(number, that.number) && Objects.equals(offer, that.offer) && Objects.equals(promo, that.promo) && Objects.equals(options, that.options) && Objects.equals(openMlSponsor, that.openMlSponsor) && Objects.equals(openMlConditionsAccepted, that.openMlConditionsAccepted) && Objects.equals(sim, that.sim) && Objects.equals(terminal, that.terminal) && Objects.equals(ibanToken, that.ibanToken) && Objects.equals(simReason, that.simReason) && Objects.equals(contractRef, that.contractRef) && Objects.equals(contractSigned, that.contractSigned) && Objects.equals(cgvAccepted, that.cgvAccepted) && Objects.equals(privacyAccepted, that.privacyAccepted);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(flow, customerId, lineMsisdn, holder, billingAddress, number, offer, options, openMlSponsor, openMlConditionsAccepted, sim, terminal, ibanToken, simReason, contractRef, contractSigned, cgvAccepted, privacyAccepted);
+        return Objects.hash(flow, customerId, lineMsisdn, holder, billingAddress, number, offer, promo, options, openMlSponsor, openMlConditionsAccepted, sim, terminal, ibanToken, simReason, contractRef, contractSigned, cgvAccepted, privacyAccepted);
     }
 
     @Override
     public String toString() {
-        return "OrderRequest[" + "flow=" + flow + ", " + "customerId=" + customerId + ", " + "lineMsisdn=" + lineMsisdn + ", " + "holder=" + holder + ", " + "billingAddress=" + billingAddress + ", " + "number=" + number + ", " + "offer=" + offer + ", " + "options=" + options + ", " + "openMlSponsor=" + openMlSponsor + ", " + "openMlConditionsAccepted=" + openMlConditionsAccepted + ", " + "sim=" + sim + ", " + "terminal=" + terminal + ", " + "ibanToken=" + ibanToken + ", " + "simReason=" + simReason + ", " + "contractRef=" + contractRef + ", " + "contractSigned=" + contractSigned + ", " + "cgvAccepted=" + cgvAccepted + ", " + "privacyAccepted=" + privacyAccepted + "]";
+        return "OrderRequest[" + "flow=" + flow + ", " + "customerId=" + customerId + ", " + "lineMsisdn=" + lineMsisdn + ", " + "holder=" + holder + ", " + "billingAddress=" + billingAddress + ", " + "number=" + number + ", " + "offer=" + offer + ", " + "promo=" + promo + ", " + "options=" + options + ", " + "openMlSponsor=" + openMlSponsor + ", " + "openMlConditionsAccepted=" + openMlConditionsAccepted + ", " + "sim=" + sim + ", " + "terminal=" + terminal + ", " + "ibanToken=" + ibanToken + ", " + "simReason=" + simReason + ", " + "contractRef=" + contractRef + ", " + "contractSigned=" + contractSigned + ", " + "cgvAccepted=" + cgvAccepted + ", " + "privacyAccepted=" + privacyAccepted + "]";
     }
 }

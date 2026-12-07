@@ -145,10 +145,10 @@ final class StubData {
 
     /** Remise api-promo advice de chaque offre éligible (une seule par offre). */
     static final Map<String, Promo> PROMOS = Map.of(
-            "bl-60", new Promo("promo-10e-6m", "−10 € / 6 mois", 10, 6),
-            "bl-120", new Promo("promo-10e-6m", "−10 € / 6 mois", 10, 6),
-            "nb-100", new Promo("promo-10e-6m", "−10 € / 6 mois", 10, 6),
-            "home-5g", new Promo("promo-5e-12m", "−5 € / 12 mois", 5, 12));
+            "bl-60", new Promo("promo-10e-6m", "2201", "−10 € / 6 mois", 10, 6),
+            "bl-120", new Promo("promo-10e-6m", "2201", "−10 € / 6 mois", 10, 6),
+            "nb-100", new Promo("promo-10e-6m", "2201", "−10 € / 6 mois", 10, 6),
+            "home-5g", new Promo("promo-5e-12m", "2205", "−5 € / 12 mois", 5, 12));
 
     /** Pays du référentiel (identifiant ISO 3166-1 alpha-2, libellé). */
     static final List<Country> COUNTRIES = List.of(
