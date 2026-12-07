@@ -4,6 +4,7 @@ import com.orderfirst.api.model.OfferLevel;
 import com.orderfirst.api.model.OfferOption;
 import com.orderfirst.api.model.OpenMlApplied;
 import com.orderfirst.api.model.OrderValidated;
+import com.orderfirst.api.model.ProductRef;
 import com.orderfirst.api.model.Sponsor;
 import com.orderfirst.api.port.OrderEventPublisher;
 import com.orderfirst.api.service.OrderService;
@@ -215,14 +216,14 @@ class OrderFirstApiTest {
     @Test
     void openMlRequiresTokenAndConditions() throws Exception {
         final var order = """
-                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550123","offerId":"bl-120","openMlSponsor":{"msisdn":"0690654321"}}""";
+                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550123","offer":{"id":"bl-120"},"openMlSponsor":{"msisdn":"0690654321"}}""";
         send("/api/v1/contracts", order).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[*].field").value(containsInAnyOrder("openMlSponsor", "openMlConditionsAccepted")));
         final var withToken = order.replace("{\"msisdn\":\"0690654321\"}", "{\"msisdn\":\"0690654321\",\"tokenId\":\"%s\"}".formatted(sponsorToken("0690654321")));
         send("/api/v1/contracts", withToken).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[*].field").value(contains("openMlConditionsAccepted")))
                 .andExpect(jsonPath("$.errors[0].message").value("Le client doit accepter les 3 conditions (ou être titulaire de la ligne du sponsor)."));
-        send("/api/v1/contracts", withToken.replace("}", ",\"openMlConditionsAccepted\":true}")).andExpect(status().isCreated());
+        send("/api/v1/contracts", withToken.substring(0, withToken.lastIndexOf('}')) + ",\"openMlConditionsAccepted\":true}").andExpect(status().isCreated());
     }
 
     @Test
@@ -230,7 +231,7 @@ class OrderFirstApiTest {
         final var token = sponsorToken("0690 65 43 21");
         final var order = """
                 {"flow":"acquisition","customerId":"CL-000101","holder":%s,"billingAddress":%s,
-                 "number":{"mode":"nouveau","msisdn":"0690123481"},"offerId":"bl-60","options":["multisim"],
+                 "number":{"mode":"nouveau","msisdn":"0690123481"},"offer":{"id":"bl-60","bscsId":"999","libelle":"falsifié"},"options":[{"id":"multisim"}],
                  "openMlSponsor":{"msisdn":"590690654321","lastName":"falsifié","tokenId":"%s"},"openMlConditionsAccepted":true,
                  "sim":{"type":"physique","iccid":"8933 0100 0000 0000 019"},
                  "terminal":{"id":"sam-a15","colorId":"sam-a15-noir","imei":"490154203237518"},%s}"""
@@ -251,6 +252,10 @@ class OrderFirstApiTest {
         assertEquals("bl-60", offer.getId());
         assertEquals(List.of("multisim"), offer.getOptions().stream().map(OfferOption::getId).toList());
         assertEquals("promo-10e-6m", offer.getPromo().getId());
+        // Offre et options référencées avec l'identifiant BSCS et le libellé du catalogue (pas ceux envoyés par le front).
+        assertEquals(new ProductRef("bl-60", "1092", "Forfait bloqué 60 Go"), published().getOrder().getOffer());
+        assertEquals("303", published().getOrder().getOptions().get(0).getBscsId());
+        assertEquals("multisim", published().getOrder().getOptions().get(0).getId());
         // Sponsor (nom et prénom selon RHOC) et jeton de la vérification conservés avec la commande.
         assertEquals(new OpenMlApplied("OPENML_10E", "Open ML −10 €/mois", "0690654321", "MARTIN", "JULIEN", token, 10), offer.getOpenMl());
         // La commande porte le sponsor de RHOC (N° national, nom, prénom) avec le jeton de la recherche.
@@ -275,6 +280,8 @@ class OrderFirstApiTest {
                 .andExpect(jsonPath("$[?(@.id == 'nb-200')].options[?(@.id == 'international')].price").value(hasItem(8.0)))
                 .andExpect(jsonPath("$[?(@.id == 'pp-classique')].openMl.eligible").value(hasItem(false)))
                 .andExpect(jsonPath("$[?(@.id == 'bl-60')].openMl.id").value(hasItem("OPENML_10E")))
+                .andExpect(jsonPath("$[?(@.id == 'bl-60')].bscsId").value(hasItem("1092")))
+                .andExpect(jsonPath("$[?(@.id == 'bl-60')].options[?(@.id == 'multisim')].bscsId").value(hasItem("303")))
                 .andExpect(jsonPath("$[?(@.id == 'bl-60')].openMl.label").value(hasItem("Open ML −10 €/mois")))
                 .andExpect(jsonPath("$[?(@.id == 'bl-20')].openMl.label").value(hasItem("Open ML −5 €/mois")))
                 .andExpect(jsonPath("$[?(@.id == 'bl-60')].level").value(hasItem("silver")))
@@ -299,9 +306,9 @@ class OrderFirstApiTest {
         mvc.perform(get("/api/v1/eligibleOffers/inconnue")).andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
         // Changement de forfait vers une offre non compatible : refusé.
         send("/api/v1/contracts", """
-                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550123","offerId":"ie-4g"}""")
+                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550123","offer":{"id":"ie-4g"}}""")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[?(@.field == 'offerId')].message")
+                .andExpect(jsonPath("$.errors[?(@.field == 'offer')].message")
                         .value(hasItem("Cette offre n'est pas proposée depuis l'offre actuelle de la ligne.")));
     }
 
@@ -315,7 +322,7 @@ class OrderFirstApiTest {
         mvc.perform(get("/api/v1/eligibleOptions/inconnue")).andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
         // Ajouter une option non proposée : refusé.
         send("/api/v1/orders", """
-                {"flow":"options","customerId":"CL-000101","lineMsisdn":"0690123456","options":["europe","multisim","montre"],
+                {"flow":"options","customerId":"CL-000101","lineMsisdn":"0690123456","options":[{"id":"europe"},{"id":"multisim"},{"id":"montre"}],
                  "cgvAccepted":true,"privacyAccepted":true}""")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[?(@.field == 'options')].message").value(hasItem("Option non proposée avec cette offre.")));
@@ -351,7 +358,7 @@ class OrderFirstApiTest {
                 .andExpect(jsonPath("$[?(@.id == 'ip15pro-128')].prices.silver").isEmpty());
         // Un terminal sans tarif pour la gamme est refusé dans la commande.
         send("/api/v1/contracts", """
-                {"flow":"acquisition","customerId":"CL-000101","offerId":"bl-60",
+                {"flow":"acquisition","customerId":"CL-000101","offer":{"id":"bl-60"},
                  "terminal":{"id":"ip15pro-128","colorId":"ip15pro-128-noir","imei":"490154203237518"}}""")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[?(@.field == 'terminal.id')].message")
@@ -361,13 +368,13 @@ class OrderFirstApiTest {
     @Test
     void terminalColorMustBelongToTheModel() throws Exception {
         send("/api/v1/contracts", """
-                {"flow":"acquisition","customerId":"CL-000101","offerId":"bl-60",
+                {"flow":"acquisition","customerId":"CL-000101","offer":{"id":"bl-60"},
                  "terminal":{"id":"sam-a15","colorId":"ip16-128-bleu","imei":"490154203237518"}}""")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[*].field").value(hasItem("terminal.colorId")))
                 .andExpect(jsonPath("$.errors[*].field").value(not(hasItem("terminal.id"))));
         send("/api/v1/contracts", """
-                {"flow":"acquisition","customerId":"CL-000101","offerId":"bl-60","terminal":{"id":"inconnu","imei":"490154203237518"}}""")
+                {"flow":"acquisition","customerId":"CL-000101","offer":{"id":"bl-60"},"terminal":{"id":"inconnu","imei":"490154203237518"}}""")
                 .andExpect(jsonPath("$.errors[*].field").value(hasItem("terminal.id")));
     }
 
@@ -375,13 +382,13 @@ class OrderFirstApiTest {
     void incompatibleOptionsAreRefused() throws Exception {
         // Europe 25 Go déclare l'incompatibilité avec Europe 10 Go : elle vaut aussi dans l'autre sens.
         send("/api/v1/contracts", """
-                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550123","offerId":"bl-60","options":["europe","europe-plus"]}""")
+                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550123","offer":{"id":"bl-60"},"options":[{"id":"europe"},{"id":"europe-plus"}]}""")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("options"))
                 .andExpect(jsonPath("$.errors[0].message").value("Options incompatibles : Option Europe 10 Go et Option Europe 25 Go."));
         // Europe est incluse dans bl-120 : Europe 25 Go ne peut pas être ajoutée.
         send("/api/v1/contracts", """
-                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550123","offerId":"bl-120","options":["europe-plus"]}""")
+                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550123","offer":{"id":"bl-120"},"options":[{"id":"europe-plus"}]}""")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].message").value("Options incompatibles : Option Europe 10 Go et Option Europe 25 Go."));
     }
@@ -437,7 +444,7 @@ class OrderFirstApiTest {
     @Test
     void optionsMustBelongToTheOffer() throws Exception {
         send("/api/v1/contracts", """
-                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550123","offerId":"bl-60","options":["international"]}""")
+                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550123","offer":{"id":"bl-60"},"options":[{"id":"international"}]}""")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].message").value("Option non proposée avec cette offre."));
     }
@@ -446,7 +453,7 @@ class OrderFirstApiTest {
     void includedOptionIsNeitherAddedNorRemoved() throws Exception {
         // Ligne pro en Forfait 200 Go : Europe incluse, Appels internationaux à 8 € déjà actifs.
         final var unchanged = """
-                {"flow":"options","customerId":"CL-000201","lineMsisdn":"0690400500","options":["international","europe"],
+                {"flow":"options","customerId":"CL-000201","lineMsisdn":"0690400500","options":[{"id":"international"},{"id":"europe"}],
                  "cgvAccepted":true,"privacyAccepted":true}""";
         send("/api/v1/orders", unchanged).andExpect(status().isBadRequest());
         send("/api/v1/orders", unchanged.replace("\"europe\"", "\"multisim\"")).andExpect(status().isCreated());
@@ -476,7 +483,7 @@ class OrderFirstApiTest {
         final var fields = mandate();
         final var order = """
                 {"flow":"acquisition","customerId":"CL-000101","holder":%s,"billingAddress":%s,
-                 "number":{"mode":"nouveau","msisdn":"0690123482"},"offerId":"bl-60",
+                 "number":{"mode":"nouveau","msisdn":"0690123482"},"offer":{"id":"bl-60"},
                  "sim":{"type":"physique","iccid":"8933 0100 0000 0000 027"},%s}""";
         send("/api/v1/contracts", order.formatted(MARIE, ADDRESS, fields)).andExpect(status().isCreated());
         send("/api/v1/contracts", order.formatted(MARIE, ADDRESS, fields.replace("\"codeIban\":\"FR76\"", "\"codeIban\":\"FR00\"")))
@@ -506,7 +513,7 @@ class OrderFirstApiTest {
                 .andExpect(jsonPath("$.errors[*].field").value(hasItem("billingAddress")))
                 .andExpect(jsonPath("$.errors[*].field").value(hasItem("number.rio")))
                 .andExpect(jsonPath("$.errors[*].field").value(hasItem("number.portingDate")))
-                .andExpect(jsonPath("$.errors[*].field").value(hasItem("offerId")))
+                .andExpect(jsonPath("$.errors[*].field").value(hasItem("offer")))
                 .andExpect(jsonPath("$.errors[*].field").value(hasItem("sim.iccid")))
                 .andExpect(jsonPath("$.errors[*].field").value(hasItem("terminal.imei")))
                 .andExpect(jsonPath("$.errors[*].field").value(hasItem("ibanToken")));
@@ -522,10 +529,10 @@ class OrderFirstApiTest {
         final var order = """
                 {"flow":"acquisition","customerId":"%s","holder":%s,"billingAddress":%s,
                  "number":{"mode":"portabilite","rio":"01P123456ABC","portedMsisdn":"0690112233","operator":"FREE","portingDate":"%s"},
-                 "offerId":"%s","sim":{"type":"physique","iccid":"8933010000000000027"}}""";
+                 "offer":{"id":"%s"},"sim":{"type":"physique","iccid":"8933010000000000027"}}""";
         send("/api/v1/orders", order.formatted(id, holder, ADDRESS, TODAY, "bl-60"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[?(@.field == 'offerId')].message").value(hasItem("Score orange : seule l'offre Carte Prépayée est vendable.")));
+                .andExpect(jsonPath("$.errors[?(@.field == 'offer')].message").value(hasItem("Score orange : seule l'offre Carte Prépayée est vendable.")));
         final var prepaid = order.formatted(id, holder, ADDRESS, TODAY, "pp-classique");
         send("/api/v1/orders", confirmed(prepaid, contract(prepaid)))
                 .andExpect(status().isCreated())
@@ -544,7 +551,7 @@ class OrderFirstApiTest {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.detail").value(startsWith("La ligne 0690550125 a une commande en cours")));
         mvc.perform(post("/api/v1/customers/CL-000102/lines/0696778899/rescoring")).andExpect(jsonPath("$.score").value("orange"));
-        send("/api/v1/orders", "{\"flow\":\"forfait\",\"customerId\":\"CL-000102\",\"lineMsisdn\":\"0696778899\",\"offerId\":\"nb-10\"}")
+        send("/api/v1/orders", "{\"flow\":\"forfait\",\"customerId\":\"CL-000102\",\"lineMsisdn\":\"0696778899\",\"offer\":{\"id\":\"nb-10\"}}")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.detail").value(startsWith("Re-scoring Préventel orange")));
     }
@@ -552,7 +559,7 @@ class OrderFirstApiTest {
     @Test
     void cardLineChangesPlanWithoutOpenMl() throws Exception {
         final var order = """
-                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550124","offerId":"nb-10","openMlSponsor":{"msisdn":"0690654321"}}""";
+                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550124","offer":{"id":"nb-10"},"openMlSponsor":{"msisdn":"0690654321"}}""";
         send("/api/v1/contracts", order).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("openMlSponsor"));
         final var withoutOpenMl = order.replace(",\"openMlSponsor\":{\"msisdn\":\"0690654321\"}", "");
@@ -563,11 +570,11 @@ class OrderFirstApiTest {
     @Test
     void optionsChangeNeedsNoContract() throws Exception {
         final var unchanged = """
-                {"flow":"options","customerId":"CL-000101","lineMsisdn":"0690123456","options":["multisim","europe"],"cgvAccepted":true,"privacyAccepted":true}""";
+                {"flow":"options","customerId":"CL-000101","lineMsisdn":"0690123456","options":[{"id":"multisim"},{"id":"europe"}],"cgvAccepted":true,"privacyAccepted":true}""";
         send("/api/v1/orders", unchanged).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].message").value("Ajoutez ou retirez au moins une option."));
         send("/api/v1/contracts", unchanged).andExpect(status().isUnprocessableContent());
-        send("/api/v1/orders", unchanged.replace("\"multisim\",\"europe\"", "\"europe\",\"securite\""))
+        send("/api/v1/orders", unchanged.replace("{\"id\":\"multisim\"},{\"id\":\"europe\"}", "{\"id\":\"europe\"},{\"id\":\"securite\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.cashDue").value(0.0));
     }

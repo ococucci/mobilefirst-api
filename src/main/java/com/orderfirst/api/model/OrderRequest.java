@@ -9,13 +9,16 @@ import java.util.Objects;
  * Commande saisie dans le tunnel, corps de POST /contracts et POST /orders. Les champs utiles dépendent
  * de la demande ({@code flow}) :
  * <ul>
- *   <li>acquisition : holder, billingAddress, number, offerId, options, openMlSponsor, openMlConditionsAccepted,
+ *   <li>acquisition : holder, billingAddress, number, offer, options, openMlSponsor, openMlConditionsAccepted,
  *       sim, terminal, ibanToken ;</li>
- *   <li>forfait : lineMsisdn, offerId, options, openMlSponsor, openMlConditionsAccepted ;</li>
+ *   <li>forfait : lineMsisdn, offer, options, openMlSponsor, openMlConditionsAccepted ;</li>
  *   <li>options : lineMsisdn, options (liste complète souhaitée, le serveur calcule ajouts et retraits) ;</li>
  *   <li>sim : lineMsisdn, simReason, sim.</li>
  * </ul>
  * Contrat (sauf options) : contractRef issu de POST /contracts et contractSigned.
+ * <p>
+ * offer et options sont des références au catalogue ({@link ProductRef} : id, bscsId, libelle) ; seul l'id est
+ * obligatoire, le serveur reprend l'identifiant BSCS et le libellé du catalogue à la validation.
  * <p>
  * Remise Open ML : openMlSponsor, le sponsor renvoyé par POST /open-ml/sponsor-checks (msisdn, lastName, firstName,
  * tokenId), et openMlConditionsAccepted (le client accepte les 3 conditions ou est titulaire de la ligne du sponsor).
@@ -29,8 +32,8 @@ public class OrderRequest {
     private Identity holder;
     private Address billingAddress;
     private NumberChoice number;
-    private String offerId;
-    private List<String> options;
+    private ProductRef offer;
+    private List<ProductRef> options;
     private Sponsor openMlSponsor;
     private Boolean openMlConditionsAccepted;
     private SimChoice sim;
@@ -46,14 +49,14 @@ public class OrderRequest {
     public OrderRequest() {
     }
 
-    public OrderRequest(final Flow flow, final String customerId, final String lineMsisdn, final Identity holder, final Address billingAddress, final NumberChoice number, final String offerId, final List<String> options, final Sponsor openMlSponsor, final SimChoice sim, final TerminalChoice terminal, final IbanToken ibanToken, final String simReason, final String contractRef, final Boolean contractSigned, final Boolean cgvAccepted, final Boolean privacyAccepted) {
+    public OrderRequest(final Flow flow, final String customerId, final String lineMsisdn, final Identity holder, final Address billingAddress, final NumberChoice number, final ProductRef offer, final List<ProductRef> options, final Sponsor openMlSponsor, final SimChoice sim, final TerminalChoice terminal, final IbanToken ibanToken, final String simReason, final String contractRef, final Boolean contractSigned, final Boolean cgvAccepted, final Boolean privacyAccepted) {
         this.flow = flow;
         this.customerId = customerId;
         this.lineMsisdn = lineMsisdn;
         this.holder = holder;
         this.billingAddress = billingAddress;
         this.number = number;
-        this.offerId = offerId;
+        this.offer = offer;
         this.options = options;
         this.openMlSponsor = openMlSponsor;
         this.sim = sim;
@@ -114,20 +117,26 @@ public class OrderRequest {
         this.number = number;
     }
 
-    public String getOfferId() {
-        return offerId;
+    public ProductRef getOffer() {
+        return offer;
     }
 
-    public void setOfferId(final String offerId) {
-        this.offerId = offerId;
+    public void setOffer(final ProductRef offer) {
+        this.offer = offer;
     }
 
-    public List<String> getOptions() {
+    public List<ProductRef> getOptions() {
         return options;
     }
 
-    public void setOptions(final List<String> options) {
+    public void setOptions(final List<ProductRef> options) {
         this.options = options;
+    }
+
+    /** Identifiant catalogue de l'offre choisie ; null sans offre. */
+    @JsonIgnore
+    public String getOfferId() {
+        return offer == null ? null : offer.getId();
     }
 
     public Sponsor getOpenMlSponsor() {
@@ -216,25 +225,25 @@ public class OrderRequest {
         this.privacyAccepted = privacyAccepted;
     }
 
-    /** Options choisies, liste vide si absentes. */
+    /** Identifiants catalogue des options choisies, liste vide si absentes (une référence sans id donne null). */
     @JsonIgnore
     public List<String> getOptionsOrEmpty() {
-        return options == null ? List.of() : options;
+        return options == null ? List.of() : options.stream().map(o -> o == null ? null : o.getId()).toList();
     }
 
     @Override
     public boolean equals(final Object o) {
         return this == o || o instanceof final OrderRequest that
-                && Objects.equals(flow, that.flow) && Objects.equals(customerId, that.customerId) && Objects.equals(lineMsisdn, that.lineMsisdn) && Objects.equals(holder, that.holder) && Objects.equals(billingAddress, that.billingAddress) && Objects.equals(number, that.number) && Objects.equals(offerId, that.offerId) && Objects.equals(options, that.options) && Objects.equals(openMlSponsor, that.openMlSponsor) && Objects.equals(openMlConditionsAccepted, that.openMlConditionsAccepted) && Objects.equals(sim, that.sim) && Objects.equals(terminal, that.terminal) && Objects.equals(ibanToken, that.ibanToken) && Objects.equals(simReason, that.simReason) && Objects.equals(contractRef, that.contractRef) && Objects.equals(contractSigned, that.contractSigned) && Objects.equals(cgvAccepted, that.cgvAccepted) && Objects.equals(privacyAccepted, that.privacyAccepted);
+                && Objects.equals(flow, that.flow) && Objects.equals(customerId, that.customerId) && Objects.equals(lineMsisdn, that.lineMsisdn) && Objects.equals(holder, that.holder) && Objects.equals(billingAddress, that.billingAddress) && Objects.equals(number, that.number) && Objects.equals(offer, that.offer) && Objects.equals(options, that.options) && Objects.equals(openMlSponsor, that.openMlSponsor) && Objects.equals(openMlConditionsAccepted, that.openMlConditionsAccepted) && Objects.equals(sim, that.sim) && Objects.equals(terminal, that.terminal) && Objects.equals(ibanToken, that.ibanToken) && Objects.equals(simReason, that.simReason) && Objects.equals(contractRef, that.contractRef) && Objects.equals(contractSigned, that.contractSigned) && Objects.equals(cgvAccepted, that.cgvAccepted) && Objects.equals(privacyAccepted, that.privacyAccepted);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(flow, customerId, lineMsisdn, holder, billingAddress, number, offerId, options, openMlSponsor, openMlConditionsAccepted, sim, terminal, ibanToken, simReason, contractRef, contractSigned, cgvAccepted, privacyAccepted);
+        return Objects.hash(flow, customerId, lineMsisdn, holder, billingAddress, number, offer, options, openMlSponsor, openMlConditionsAccepted, sim, terminal, ibanToken, simReason, contractRef, contractSigned, cgvAccepted, privacyAccepted);
     }
 
     @Override
     public String toString() {
-        return "OrderRequest[" + "flow=" + flow + ", " + "customerId=" + customerId + ", " + "lineMsisdn=" + lineMsisdn + ", " + "holder=" + holder + ", " + "billingAddress=" + billingAddress + ", " + "number=" + number + ", " + "offerId=" + offerId + ", " + "options=" + options + ", " + "openMlSponsor=" + openMlSponsor + ", " + "openMlConditionsAccepted=" + openMlConditionsAccepted + ", " + "sim=" + sim + ", " + "terminal=" + terminal + ", " + "ibanToken=" + ibanToken + ", " + "simReason=" + simReason + ", " + "contractRef=" + contractRef + ", " + "contractSigned=" + contractSigned + ", " + "cgvAccepted=" + cgvAccepted + ", " + "privacyAccepted=" + privacyAccepted + "]";
+        return "OrderRequest[" + "flow=" + flow + ", " + "customerId=" + customerId + ", " + "lineMsisdn=" + lineMsisdn + ", " + "holder=" + holder + ", " + "billingAddress=" + billingAddress + ", " + "number=" + number + ", " + "offer=" + offer + ", " + "options=" + options + ", " + "openMlSponsor=" + openMlSponsor + ", " + "openMlConditionsAccepted=" + openMlConditionsAccepted + ", " + "sim=" + sim + ", " + "terminal=" + terminal + ", " + "ibanToken=" + ibanToken + ", " + "simReason=" + simReason + ", " + "contractRef=" + contractRef + ", " + "contractSigned=" + contractSigned + ", " + "cgvAccepted=" + cgvAccepted + ", " + "privacyAccepted=" + privacyAccepted + "]";
     }
 }

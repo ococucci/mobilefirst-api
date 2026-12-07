@@ -9,6 +9,8 @@ import java.util.Objects;
  */
 public class OfferOption {
     private String id;
+    /** Identifiant de l'option dans BSCS. */
+    private String bscsId;
     private String label;
     private double price;
     private boolean included;
@@ -39,6 +41,14 @@ public class OfferOption {
 
     public void setId(final String id) {
         this.id = id;
+    }
+
+    public String getBscsId() {
+        return bscsId;
+    }
+
+    public void setBscsId(final String bscsId) {
+        this.bscsId = bscsId;
     }
 
     public String getLabel() {
@@ -81,7 +91,7 @@ public class OfferOption {
     @Override
     public boolean equals(final Object o) {
         return this == o || o instanceof final OfferOption that
-                && Objects.equals(id, that.id) && Objects.equals(label, that.label) && Double.compare(price, that.price) == 0 && included == that.included && Objects.equals(incompatibleOptions, that.incompatibleOptions);
+                && Objects.equals(id, that.id) && Objects.equals(bscsId, that.bscsId) && Objects.equals(label, that.label) && Double.compare(price, that.price) == 0 && included == that.included && Objects.equals(incompatibleOptions, that.incompatibleOptions);
     }
 
     @Override

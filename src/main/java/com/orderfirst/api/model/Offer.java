@@ -11,6 +11,8 @@ import java.util.Optional;
  */
 public class Offer {
     private String id;
+    /** Identifiant de l'offre dans BSCS. */
+    private String bscsId;
     private FamilyId family;
     /** Niveau de l'offre : le terminal est vendu au tarif de ce niveau. */
     private OfferLevel level;
@@ -117,18 +119,32 @@ public class Offer {
 
     /** Copie de l'offre avec la remise donnée. */
     public Offer withPromo(final Promo promo) {
-        return new Offer(id, family, level, label, detail, price, openMl, options, promo);
+        return copy(options, promo);
     }
 
     /** Copie de l'offre avec d'autres options (ex. seulement celles proposées en modification d'options). */
     public Offer withOptions(final List<OfferOption> otherOptions) {
-        return new Offer(id, family, level, label, detail, price, openMl, otherOptions, promo);
+        return copy(otherOptions, promo);
+    }
+
+    private Offer copy(final List<OfferOption> otherOptions, final Promo otherPromo) {
+        final var copy = new Offer(id, family, level, label, detail, price, openMl, otherOptions, otherPromo);
+        copy.setBscsId(bscsId);
+        return copy;
+    }
+
+    public String getBscsId() {
+        return bscsId;
+    }
+
+    public void setBscsId(final String bscsId) {
+        this.bscsId = bscsId;
     }
 
     @Override
     public boolean equals(final Object o) {
         return this == o || o instanceof final Offer that
-                && Objects.equals(id, that.id) && Objects.equals(family, that.family) && level == that.level && Objects.equals(label, that.label) && Objects.equals(detail, that.detail) && Double.compare(price, that.price) == 0 && Objects.equals(openMl, that.openMl) && Objects.equals(options, that.options) && Objects.equals(promo, that.promo);
+                && Objects.equals(id, that.id) && Objects.equals(bscsId, that.bscsId) && Objects.equals(family, that.family) && level == that.level && Objects.equals(label, that.label) && Objects.equals(detail, that.detail) && Double.compare(price, that.price) == 0 && Objects.equals(openMl, that.openMl) && Objects.equals(options, that.options) && Objects.equals(promo, that.promo);
     }
 
     @Override

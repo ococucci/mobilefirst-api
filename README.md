@@ -68,9 +68,9 @@ Le même corps sert à générer le contrat puis à valider la commande. Les cha
 
 | `flow` | Champs |
 | --- | --- |
-| `acquisition` | `holder`, `billingAddress`, `number` (`nouveau` + `msisdn`, ou `portabilite` + `rio`, `portedMsisdn`, `operator`, `portingDate`), `offerId`, `options`, `openMlSponsor` (sponsor renvoyé par la recherche RHOC : `msisdn`, `lastName`, `firstName`, `tokenId`), `openMlConditionsAccepted`, `sim` (`type`, `iccid`), `terminal` (`id` du modèle, `colorId`, `imei`), `ibanToken` (tel que renvoyé par `POST /sepa-mandates`) |
-| `forfait` | `lineMsisdn`, `offerId`, `options`, `openMlSponsor` (sponsor renvoyé par la recherche RHOC : `msisdn`, `lastName`, `firstName`, `tokenId`), `openMlConditionsAccepted` |
-| `options` | `lineMsisdn`, `options` (liste complète souhaitée : le serveur calcule ajouts et retraits) |
+| `acquisition` | `holder`, `billingAddress`, `number` (`nouveau` + `msisdn`, ou `portabilite` + `rio`, `portedMsisdn`, `operator`, `portingDate`), `offer` (`{ "id": … }`, le serveur complète `bscsId` et `libelle` depuis le catalogue), `options` (liste de `{ "id": … }`, complétées de même), `openMlSponsor` (sponsor renvoyé par la recherche RHOC : `msisdn`, `lastName`, `firstName`, `tokenId`), `openMlConditionsAccepted`, `sim` (`type`, `iccid`), `terminal` (`id` du modèle, `colorId`, `imei`), `ibanToken` (tel que renvoyé par `POST /sepa-mandates`) |
+| `forfait` | `lineMsisdn`, `offer` (`{ "id": … }`, le serveur complète `bscsId` et `libelle` depuis le catalogue), `options` (liste de `{ "id": … }`, complétées de même), `openMlSponsor` (sponsor renvoyé par la recherche RHOC : `msisdn`, `lastName`, `firstName`, `tokenId`), `openMlConditionsAccepted` |
+| `options` | `lineMsisdn`, `options` (liste complète souhaitée de `{ "id": … }` : le serveur calcule ajouts et retraits) |
 | `sim` | `lineMsisdn`, `simReason`, `sim` |
 
 Pour valider : `contractRef` (renvoyé par `POST /contracts`) et `contractSigned: true` (sauf `options`),
@@ -85,6 +85,8 @@ perdue ou volée. À la validation, la SIM sort du stock, le numéro choisi est 
 ### Offres
 
 Chaque offre de `GET /catalog/offers` porte ce qui dépend d'elle :
+
+- `bscsId` : identifiant de l'offre dans BSCS (chaque option porte aussi le sien) ;
 
 - `level` : niveau de l'offre (`nonsub`, `card`, `silver`, `gold`, `elite`, `platine`), qui fixe le tarif
   (niveau de subvention) du terminal vendu avec elle ;

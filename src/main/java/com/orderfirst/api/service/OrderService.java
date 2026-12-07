@@ -15,6 +15,7 @@ import com.orderfirst.api.model.NumberMode;
 import com.orderfirst.api.model.Offer;
 import com.orderfirst.api.model.OrderRequest;
 import com.orderfirst.api.model.OrderValidated;
+import com.orderfirst.api.model.ProductRef;
 import com.orderfirst.api.model.Score;
 import com.orderfirst.api.model.Sponsor;
 import com.orderfirst.api.model.TerminalSnapshot;
@@ -162,7 +163,25 @@ public class OrderService {
             confirmation(r, v);
         }
         v.throwIfInvalid();
+        normalizeRefs(r, checked.offer());
         return checked;
+    }
+
+    /**
+     * Références de la commande telles que dans le catalogue : identifiant BSCS et libellé de l'offre et des options
+     * (ceux envoyés par le front ne font pas foi).
+     */
+    private static void normalizeRefs(final OrderRequest r, final Offer offer) {
+        if (offer == null) {
+            return;
+        }
+        if (r.getOffer() != null && offer.getId().equals(r.getOfferId())) {
+            r.setOffer(ProductRef.of(offer));
+        }
+        if (r.getOptions() != null) {
+            r.setOptions(r.getOptionsOrEmpty().stream()
+                    .map(id -> offer.option(id).map(ProductRef::of).orElse(new ProductRef(id, null, null))).toList());
+        }
     }
 
     private Checked acquisition(final OrderRequest r, final Customer customer, final Validation v) {
@@ -204,9 +223,9 @@ public class OrderService {
             }
         }
         final var offer = offer(r.getOfferId(), score, v);
-        v.check(offer != null && line != null && offer.getId().equals(line.getOfferId()), "offerId", "Choisissez une offre différente de l'offre actuelle.");
+        v.check(offer != null && line != null && offer.getId().equals(line.getOfferId()), "offer", "Choisissez une offre différente de l'offre actuelle.");
         v.check(offer != null && line != null && !offer.getId().equals(line.getOfferId()) && !catalog.isEligible(line.getOfferId(), offer.getId()),
-                "offerId", "Cette offre n'est pas proposée depuis l'offre actuelle de la ligne.");
+                "offer", "Cette offre n'est pas proposée depuis l'offre actuelle de la ligne.");
         checkOptions(r, offer, v);
         openMl(r, offer, line, v);
         // Passage à une Carte Prépayée : son tarif unique est à régler en caisse.
@@ -299,10 +318,10 @@ public class OrderService {
     private Offer offer(final String offerId, final Score score, final Validation v) {
         final var offer = offerId == null ? null : catalog.offer(offerId).orElse(null);
         if (offer == null) {
-            v.check(true, "offerId", "Choisissez un forfait.");
+            v.check(true, "offer", "Choisissez un forfait.");
             return null;
         }
-        v.check(!Rules.allowedFamilies(score).contains(offer.getFamily()), "offerId",
+        v.check(!Rules.allowedFamilies(score).contains(offer.getFamily()), "offer",
                 "Score " + score + " : seule l'offre Carte Prépayée est vendable.");
         return offer;
     }

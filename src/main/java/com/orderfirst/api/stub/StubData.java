@@ -92,13 +92,24 @@ final class StubData {
             case "international" -> "Appels internationaux";
             default -> id;
         };
-        return new OfferOption(id, label, price, false, INCOMPATIBLE.getOrDefault(id, List.of()));
+        final var option = new OfferOption(id, label, price, false, INCOMPATIBLE.getOrDefault(id, List.of()));
+        option.setBscsId(OPTION_BSCS_IDS.get(id));
+        return option;
     }
 
     private static OfferOption included(final String id) {
         final var o = option(id, 0);
-        return new OfferOption(o.getId(), o.getLabel(), 0, true, o.getIncompatibleOptions());
+        final var option = new OfferOption(o.getId(), o.getLabel(), 0, true, o.getIncompatibleOptions());
+        option.setBscsId(o.getBscsId());
+        return option;
     }
+
+    /** Identifiants BSCS des offres et des options (bouchon). */
+    private static final Map<String, String> OFFER_BSCS_IDS = Map.of(
+            "bl-20", "1090", "bl-60", "1092", "bl-120", "1094", "nb-10", "1098", "nb-100", "1104",
+            "nb-200", "1112", "ie-4g", "1134", "home-5g", "1140", "pp-classique", "1010");
+    private static final Map<String, String> OPTION_BSCS_IDS = Map.of(
+            "europe", "301", "europe-plus", "302", "multisim", "303", "montre", "304", "securite", "305", "international", "306");
 
     /** Remise Open ML décrite comme une promo : code et libellé. */
     private static OpenMl openMl(final int monthlyDiscount) {
@@ -107,7 +118,9 @@ final class StubData {
 
     private static Offer offer(final String id, final FamilyId family, final OfferLevel level, final String label, final String detail,
                                final double price, final OpenMl openMl, final OfferOption... options) {
-        return new Offer(id, family, level, label, detail, price, openMl, List.of(options), null);
+        final var offer = new Offer(id, family, level, label, detail, price, openMl, List.of(options), null);
+        offer.setBscsId(OFFER_BSCS_IDS.get(id));
+        return offer;
     }
 
     /** Offres Castor et options proposées avec chacune (prix propres à l'offre, options incluses). */
