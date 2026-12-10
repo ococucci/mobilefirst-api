@@ -19,7 +19,7 @@ import com.orderfirst.api.port.PnmPort;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
-@Tag(name = "Portabilité", description = "API PNM : opérateurs donneurs, jours de portage et éligibilité entrante")
+@Tag(name = "Portabilité", description = "API PNM : opérateurs donneurs, éligibilité entrante puis jours de portage")
 @RestController
 @RequestMapping("/api/v1")
 public class PortabilityController {
@@ -35,19 +35,21 @@ public class PortabilityController {
         return pnm.operators();
     }
 
-    @Operation(summary = "Dates de portage possibles (jours ouvrés, à partir du délai minimal de portage, sur 60 jours)")
-    @GetMapping("/portability/business-days")
-    public List<LocalDate> businessDays() {
-        return pnm.businessDays();
-    }
-
     /** Numéro à porter, RIO, code de l'opérateur donneur et code postal du client (facultatif). */
     public record PortabilityCheck(String msisdn, String rio, String operator, String postalCode) {
     }
 
-    @Operation(summary = "Éligibilité d'un numéro et de son RIO à la portabilité entrante (API PNM) ; revérifiée à la validation de la commande")
+    /**
+     * Résultat du contrôle : éligibilité PNM, raisons d'un refus et, seulement si le numéro est portable, les dates de
+     * portage proposées (jours ouvrés, à partir du délai minimal de portage, sur 60 jours).
+     */
+    public record PortabilityCheckResult(boolean eligible, List<PortabilityEligibility.Reason> reasons, List<LocalDate> portingDays) {
+    }
+
+    @Operation(summary = "Éligibilité d'un numéro et de son RIO à la portabilité entrante (API PNM) puis, s'il est portable, dates de portage "
+            + "possibles ; revérifié à la validation de la commande")
     @PostMapping("/portability/eligibility-checks")
-    public PortabilityEligibility checkEligibility(@RequestBody final PortabilityCheck request) {
+    public PortabilityCheckResult checkEligibility(@RequestBody final PortabilityCheck request) {
         final var errors = new LinkedHashMap<String, String>();
         if (!Rules.isValidRio(request.rio())) {
             errors.put("rio", "Code RIO invalide : 12 caractères (ex. 01P123456ABC).");
@@ -61,6 +63,9 @@ public class PortabilityController {
         if (!errors.isEmpty()) {
             throw ApiException.invalidFields(errors);
         }
-        return pnm.eligibilityIn(Rules.digits(request.msisdn()), Rules.compact(request.rio()), request.operator(), request.postalCode());
+        // Appels séquencés : les dates de portage ne sont demandées à PNM qu'une fois le numéro reconnu portable.
+        final var eligibility = pnm.eligibilityIn(Rules.digits(request.msisdn()), Rules.compact(request.rio()), request.operator(), request.postalCode());
+        return new PortabilityCheckResult(eligibility.eligible(), eligibility.reasons(),
+                eligibility.eligible() ? pnm.businessDays() : List.of());
     }
 }

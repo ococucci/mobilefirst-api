@@ -544,27 +544,28 @@ class OrderFirstApiTest {
                 .andExpect(jsonPath("$.cashDue").value(10.0));
     }
 
-    /** Premier jour de portage proposé par PNM. */
+    /** Premier jour de portage proposé par PNM pour un numéro portable. */
     private String firstBusinessDay() throws Exception {
-        return mvc.perform(get("/api/v1/portability/business-days")).andReturn().getResponse().getContentAsString()
-                .replaceAll("^\\[\"([^\"]+)\".*", "$1");
+        return send("/api/v1/portability/eligibility-checks", """
+                {"msisdn":"0690112233","rio":"03P123456ABC","operator":"03"}""").andReturn().getResponse().getContentAsString()
+                .replaceAll(".*\"portingDays\":\\[\"([^\"]+)\".*", "$1");
     }
 
     @Test
     void portabilityIsCheckedWithPnm() throws Exception {
         mvc.perform(get("/api/v1/catalog/donor-operators")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id == '03')].label").value(hasItem("Free Caraïbe")));
-        // Jours ouvrés seulement, au plus tôt le 2e jour ouvré suivant.
-        final var days = mvc.perform(get("/api/v1/portability/business-days")).andExpect(status().isOk())
-                .andExpect(jsonPath("$").isNotEmpty()).andReturn().getResponse().getContentAsString();
-        assertFalse(days.contains("\"" + TODAY + "\""));
-        // Contrôle à la saisie : RIO d'un autre opérateur et numéro non portable.
-        send("/api/v1/portability/eligibility-checks", """
+        // Contrôle à la saisie, puis dates de portage (jours ouvrés, au plus tôt le 2e jour ouvré suivant).
+        final var days = send("/api/v1/portability/eligibility-checks", """
                 {"msisdn":"0690112233","rio":"03P123456ABC","operator":"03"}""")
-                .andExpect(status().isOk()).andExpect(jsonPath("$.eligible").value(true));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.eligible").value(true))
+                .andExpect(jsonPath("$.portingDays").isNotEmpty()).andReturn().getResponse().getContentAsString();
+        assertFalse(days.contains("\"" + TODAY + "\""));
+        // RIO d'un autre opérateur et numéro non portable : pas de dates proposées.
         send("/api/v1/portability/eligibility-checks", """
                 {"msisdn":"0690000666","rio":"02P123456ABC","operator":"03"}""")
                 .andExpect(jsonPath("$.eligible").value(false))
+                .andExpect(jsonPath("$.portingDays").isEmpty())
                 .andExpect(jsonPath("$.reasons[*].code").value(hasItem("RIO_OPD")))
                 .andExpect(jsonPath("$.reasons[*].code").value(hasItem("MSISDN_INCONNU")));
         send("/api/v1/portability/eligibility-checks", """
