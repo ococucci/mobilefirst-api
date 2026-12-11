@@ -65,7 +65,10 @@ final class StubData {
                         Score.vert,
                         List.of(
                                 new Line("0690400500", "nb-200", "Forfait 200 Go 5G", 34.99, false, SimType.physique, List.of("international")),
-                                new Line("0690400501", "nb-10", "Forfait 10 Go", 9.99, false, SimType.esim, List.of()))));
+                                new Line("0690400501", "nb-10", "Forfait 10 Go", 9.99, false, SimType.esim, List.of()),
+                                // Ancienne offre retirée du catalogue ; la ligne porte aussi des services techniques.
+                                new Line("0690400502", LEGACY_OFFER, "Forfait Pro 50 Go (ancienne offre)", 27.99, false, SimType.physique,
+                                        List.of("tv-gratuite", "multisim", "service-voix", "messagerie-vocale", "engagement-initial")))));
     }
 
     /** Lignes ayant une commande en cours (information portée par api-order). */
@@ -90,6 +93,7 @@ final class StubData {
             case "montre" -> "eSIM montre connectée";
             case "securite" -> "Sécurité mobile";
             case "international" -> "Appels internationaux";
+            case "tv-gratuite" -> "TV Everywhere";
             default -> id;
         };
         final var option = new OfferOption(id, label, price, false, INCOMPATIBLE.getOrDefault(id, List.of()));
@@ -109,7 +113,18 @@ final class StubData {
             "bl-20", "1090", "bl-60", "1092", "bl-120", "1094", "nb-10", "1098", "nb-100", "1104",
             "nb-200", "1112", "ie-4g", "1134", "home-5g", "1140", "pp-classique", "1010");
     private static final Map<String, String> OPTION_BSCS_IDS = Map.of(
-            "europe", "301", "europe-plus", "302", "multisim", "303", "montre", "304", "securite", "305", "international", "306");
+            "europe", "301", "europe-plus", "302", "multisim", "303", "montre", "304", "securite", "305", "international", "306",
+            "tv-gratuite", "307");
+
+    /** Ancienne offre, retirée du catalogue mais encore portée par des lignes. */
+    static final String LEGACY_OFFER = "pro-50-ancien";
+
+    /**
+     * Options proposées par eligibleOptions pour les anciennes offres (absentes du catalogue). Les services techniques
+     * de la ligne (service-voix, messagerie-vocale, engagement-initial) n'y figurent pas.
+     */
+    static final Map<String, List<OfferOption>> LEGACY_OPTIONS = Map.of(LEGACY_OFFER, List.of(
+            included("europe"), option("tv-gratuite", 0), option("multisim", 4), option("securite", 2)));
 
     /** Remise Open ML décrite comme une promo : code et libellé. */
     private static OpenMl openMl(final int monthlyDiscount) {

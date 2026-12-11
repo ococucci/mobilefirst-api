@@ -243,10 +243,10 @@ public class OrderService {
 
     private Checked options(final OrderRequest r, final Customer customer, final Validation v) {
         final var line = modifiableLine(r, customer, v);
-        // Les options proposées sont celles de l'offre actuelle de la ligne, limitées au service eligibleOptions
-        // (les options déjà actives sur la ligne restent proposées, pour pouvoir les retirer).
-        final var offer = line == null ? null : catalog.offerWithEligibleOptions(line.getOfferId())
-                .map(o -> withLineOptions(o, line)).orElse(null);
+        // Options proposées : celles du service eligibleOptions pour l'offre de la ligne, même si elle n'est plus au catalogue.
+        // Les options de la ligne absentes de cette liste (services techniques…) ne sont ni affichées ni retirées.
+        final var offer = line == null ? null : lineOffer(line);
+        v.check(offer != null && offer.getOptions().isEmpty(), "options", "Aucune option n'est proposée pour l'offre de cette ligne.");
         checkOptions(r, offer, v);
         if (offer != null && !v.has("options")) {
             v.check(Objects.equals(paidOptions(offer, line.getOptions()), paidOptions(offer, r.getOptionsOrEmpty())), "options",
@@ -255,12 +255,13 @@ public class OrderService {
         return new Checked(line == null ? "" : line.getMsisdn(), 0, customer, offer, line, null);
     }
 
-    /** Ajoute aux options proposées celles déjà actives sur la ligne (elles doivent pouvoir être retirées). */
-    private Offer withLineOptions(final Offer eligible, final Line line) {
-        final var full = catalog.offer(line.getOfferId()).orElse(eligible);
-        final var kept = full.getOptions().stream()
-                .filter(o -> eligible.getOptions().contains(o) || line.getOptions().contains(o.getId())).toList();
-        return eligible.withOptions(kept);
+    /** Offre actuelle de la ligne, avec pour options celles du service eligibleOptions (hors catalogue si besoin). */
+    private Offer lineOffer(final Line line) {
+        final var offer = new Offer();
+        offer.setId(line.getOfferId());
+        offer.setLabel(line.getOfferLabel());
+        offer.setOptions(catalog.eligibleOptions(line.getOfferId()));
+        return offer;
     }
 
     /** Options payantes choisies : une option incluse ne compte pas comme un ajout ou un retrait. */

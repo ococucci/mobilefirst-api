@@ -52,14 +52,17 @@ final class CatalogueStubs {
         }
     }
 
-    /** Bouchon du service eligibleOptions : toutes les options de l'offre, sauf la montre (vendue seulement avec la montre). */
+    /**
+     * Bouchon du service eligibleOptions : pour une offre du catalogue, ses options sauf la montre (vendue seulement avec
+     * la montre) ; pour une ancienne offre retirée du catalogue, les options de {@link StubData#LEGACY_OPTIONS}.
+     */
     @Stub
     static class EligibleOptions implements EligibleOptionsPort {
         @Override
-        public List<String> eligibleOptionIds(final String offerId) {
+        public List<OfferOption> eligibleOptions(final String offerId) {
             return StubData.OFFERS.stream().filter(o -> o.getId().equals(offerId)).findFirst()
-                    .map(o -> o.getOptions().stream().map(OfferOption::getId).filter(id -> !"montre".equals(id)).toList())
-                    .orElse(List.of());
+                    .map(o -> o.getOptions().stream().filter(opt -> !"montre".equals(opt.getId())).toList())
+                    .orElseGet(() -> StubData.LEGACY_OPTIONS.getOrDefault(offerId, List.of()));
         }
     }
 

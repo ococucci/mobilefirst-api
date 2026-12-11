@@ -454,6 +454,32 @@ class OrderFirstApiTest {
     }
 
     @Test
+    void optionsChangeOnAnOfferNoLongerInTheCatalog() throws Exception {
+        // Ancienne offre absente du catalogue : les options proposées sont celles d'eligibleOptions, sans services techniques.
+        mvc.perform(get("/api/v1/eligibleOptions/pro-50-ancien"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id").value(hasItem("tv-gratuite")))
+                .andExpect(jsonPath("$[*].id").value(not(hasItem("service-voix"))))
+                .andExpect(jsonPath("$[?(@.id == 'multisim')].price").value(hasItem(4.0)));
+        // Un service technique de la ligne ne peut pas être envoyé comme option.
+        send("/api/v1/orders", """
+                {"flow":"options","customerId":"CL-000201","lineMsisdn":"0690400502","options":[{"id":"tv-gratuite"},{"id":"service-voix"}],
+                 "cgvAccepted":true,"privacyAccepted":true}""")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].message").value("Option non proposée avec cette offre."));
+        // Multi-SIM retirée, Sécurité ajoutée ; TV Everywhere gardée ; les services techniques ne sont pas retirés.
+        send("/api/v1/orders", """
+                {"flow":"options","customerId":"CL-000201","lineMsisdn":"0690400502","options":[{"id":"tv-gratuite"},{"id":"securite"}],
+                 "cgvAccepted":true,"privacyAccepted":true}""")
+                .andExpect(status().isCreated());
+        final var change = published().getOptionsChange();
+        assertEquals(List.of("securite"), change.getAdded().stream().map(OfferOption::getId).toList());
+        assertEquals(List.of("multisim"), change.getRemoved().stream().map(OfferOption::getId).toList());
+        assertEquals(-2.0, change.getMonthlyDelta());
+        assertEquals(new ProductRef("securite", "305", "Sécurité mobile"), published().getOrder().getOptions().get(1));
+    }
+
+    @Test
     void includedOptionIsNeitherAddedNorRemoved() throws Exception {
         // Ligne pro en Forfait 200 Go : Europe incluse, Appels internationaux à 8 € déjà actifs.
         final var unchanged = """

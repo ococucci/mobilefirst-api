@@ -44,19 +44,11 @@ public class CatalogService {
     }
 
     /**
-     * Options proposées en modification d'options pour une ligne de cette offre (service eligibleOptions), dans l'ordre
-     * du catalogue. Les options incluses dans l'offre sont toujours gardées (elles sont toujours actives).
+     * Options proposées en modification d'options pour une ligne de cette offre : celles du service eligibleOptions, tel
+     * quel. L'offre n'a pas à être au catalogue (une ancienne offre peut ne plus y figurer).
      */
     public List<OfferOption> eligibleOptions(final String offerId) {
-        return offerWithEligibleOptions(offerId).map(Offer::getOptions).orElse(List.of());
-    }
-
-    /** L'offre avec, comme options, seulement celles proposées en modification d'options ; vide si l'offre est inconnue. */
-    public Optional<Offer> offerWithEligibleOptions(final String offerId) {
-        return offer(offerId).map(o -> {
-            final var ids = Set.copyOf(eligibleOptions.eligibleOptionIds(offerId));
-            return o.withOptions(o.getOptions().stream().filter(opt -> opt.isIncluded() || ids.contains(opt.getId())).toList());
-        });
+        return eligibleOptions.eligibleOptions(offerId);
     }
 
     /** L'offre est proposée en changement de forfait depuis l'offre actuelle. */
