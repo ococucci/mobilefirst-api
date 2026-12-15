@@ -45,7 +45,7 @@ Les erreurs sortent au format ProblemDetail (RFC 7807) :
 | `GET /customers/{id}/lines/{msisdn}` | Détail d'une ligne (offre, mensualité, type de SIM, options), demandé quand le vendeur choisit la ligne : la liste peut n'en donner qu'un résumé | Party |
 | `GET /customers/{id}/pending-lines` | Lignes avec une commande en cours | api-order |
 | `POST /customers/{id}/lines/{msisdn}/rescoring` | Re-scoring d'une ligne Card avant changement de forfait | api-scoring |
-| `GET /catalog/offers?territoire=` | Forfaits vendables sur le territoire de l'adresse du client (toutes les offres sans `territoire`), avec pour chacun son niveau, ses options (et leurs incompatibilités), sa remise et l'éligibilité Open ML | Catalogue Castor, api-promo advice |
+| `GET /catalog/offers?territoire=` | Forfaits vendables sur le territoire de l'adresse du client (toutes les offres sans `territoire`), avec pour chacun son niveau, ses options (et leurs incompatibilités), ses remises et l'éligibilité Open ML | Catalogue Castor, api-promo advice |
 | `GET /eligibleOffers/{offerId}?territoire=` | Offres compatibles avec l'offre actuelle d'une ligne, proposées pour un changement de forfait (sans l'offre actuelle) | Service eligibleOffers, Castor, api-promo advice |
 | `GET /eligibleOptions/{offerId}` | Options proposées en modification d'options pour une ligne de cette offre, telles que renvoyées par le service (libellé, prix, option incluse, incompatibilités, sans services techniques) ; l'offre peut ne plus être au catalogue | Service eligibleOptions |
 | `GET /catalog/sim-reasons` | Liste de référence | — |
@@ -70,8 +70,8 @@ Le même corps sert à générer le contrat puis à valider la commande. Les cha
 
 | `flow` | Champs |
 | --- | --- |
-| `acquisition` | `holder`, `billingAddress`, `number` (`nouveau` + `msisdn`, ou `portabilite` + `rio`, `portedMsisdn`, `operator` (code de l'opérateur donneur), `portingDate` (un des `portingDays` du contrôle d'éligibilité) ; l'éligibilité PNM est revérifiée à la commande), `offer` (`{ "id": … }`, le serveur complète `bscsId` et `libelle` depuis le catalogue), `options` (liste de `{ "id": … }`, complétées de même), `promo` (remise api-promo advice de l'offre, pas Open ML : fixée par le serveur d'après le catalogue, `null` si l'offre n'en a pas), `openMlSponsor` (sponsor renvoyé par la recherche RHOC : `msisdn`, `lastName`, `firstName`, `tokenId`), `openMlConditionsAccepted`, `sim` (`type`, `iccid`), `terminal` (`id` du modèle, `colorId`, `imei`), `ibanToken` (tel que renvoyé par `POST /sepa-mandates`) |
-| `forfait` | `lineMsisdn`, `offer` (`{ "id": … }`, le serveur complète `bscsId` et `libelle` depuis le catalogue), `options` (liste de `{ "id": … }`, complétées de même), `promo` (remise api-promo advice de l'offre, pas Open ML : fixée par le serveur d'après le catalogue, `null` si l'offre n'en a pas), `openMlSponsor` (sponsor renvoyé par la recherche RHOC : `msisdn`, `lastName`, `firstName`, `tokenId`), `openMlConditionsAccepted` |
+| `acquisition` | `holder`, `billingAddress`, `number` (`nouveau` + `msisdn`, ou `portabilite` + `rio`, `portedMsisdn`, `operator` (code de l'opérateur donneur), `portingDate` (un des `portingDays` du contrôle d'éligibilité) ; l'éligibilité PNM est revérifiée à la commande), `offer` (`{ "id": … }`, le serveur complète `bscsId` et `libelle` depuis le catalogue), `options` (liste de `{ "id": … }`, complétées de même), `promo` (`{ "id": … }` : remise api-promo advice choisie parmi les `promos` de l'offre, pas Open ML ; la première par défaut si elle n'est pas envoyée, refusée si l'offre ne la propose pas ; le serveur complète `bscsId` et `libelle`, `null` si l'offre n'a pas de remise), `openMlSponsor` (sponsor renvoyé par la recherche RHOC : `msisdn`, `lastName`, `firstName`, `tokenId`), `openMlConditionsAccepted`, `sim` (`type`, `iccid`), `terminal` (`id` du modèle, `colorId`, `imei`), `ibanToken` (tel que renvoyé par `POST /sepa-mandates`) |
+| `forfait` | `lineMsisdn`, `offer` (`{ "id": … }`, le serveur complète `bscsId` et `libelle` depuis le catalogue), `options` (liste de `{ "id": … }`, complétées de même), `promo` (`{ "id": … }` : remise api-promo advice choisie parmi les `promos` de l'offre, pas Open ML ; la première par défaut si elle n'est pas envoyée, refusée si l'offre ne la propose pas ; le serveur complète `bscsId` et `libelle`, `null` si l'offre n'a pas de remise), `openMlSponsor` (sponsor renvoyé par la recherche RHOC : `msisdn`, `lastName`, `firstName`, `tokenId`), `openMlConditionsAccepted` |
 | `options` | `lineMsisdn`, `options` (liste complète souhaitée de `{ "id": … }` parmi les options d'eligibleOptions ; les autres options de la ligne, comme les services techniques, ne sont ni envoyées ni retirées : le serveur calcule ajouts et retraits) |
 | `sim` | `lineMsisdn`, `simReason`, `sim` |
 
@@ -98,8 +98,9 @@ Chaque offre de `GET /catalog/offers` porte ce qui dépend d'elle :
 - `options` : options proposées avec cette offre, à un prix propre à l'offre ; une option `included` est gratuite
   et toujours active ; `incompatibleOptions` liste les identifiants des options qui ne peuvent pas être actives en
   même temps qu'elle (l'incompatibilité vaut dans les deux sens, même déclarée d'un seul côté) ;
-- `promo` : remise api-promo advice, appliquée automatiquement (`bscsId`, `monthlyDiscount`, `durationMonths`) ; une seule
-  par offre (les remises ne se cumulent pas), `null` si l'offre n'en a pas.
+- `promos` : remises api-promo advice proposées avec l'offre (`id`, `bscsId`, `label`, `monthlyDiscount`,
+  `durationMonths`), dans l'ordre du service, liste vide si l'offre n'en a pas. Une seule est appliquée (les remises
+  ne se cumulent pas) : celle choisie dans la commande (`promo`), la première par défaut.
 
 Une commande ne peut porter que des options proposées avec l'offre choisie (ou, pour une modification d'options,
 avec l'offre actuelle de la ligne), sans deux options incompatibles, une option incluse comprise

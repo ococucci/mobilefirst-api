@@ -86,8 +86,8 @@ public class ContractService {
                 lines.add("Offre : " + c.offer().getLabel() + " - " + euro(c.offer().getPrice()) + "/mois");
             }
             options.forEach(o -> lines.add("Option : " + o.getLabel() + " - " + (o.isIncluded() ? "incluse" : euro(o.getPrice()) + "/mois")));
-            if (c.offer().getPromo() != null) {
-                lines.add("Remise : " + c.offer().getPromo().getLabel());
+            if (c.promo() != null) {
+                lines.add("Remise : " + c.promo().getLabel());
             }
             if (openMl) {
                 final var label = c.offer().getOpenMl().getLabel();
@@ -99,9 +99,9 @@ public class ContractService {
             if (!Rules.hasOneOffPrice(c.offer()) || monthly > 0) {
                 lines.add("Mensualité : " + euro(monthly) + "/mois");
             }
-            final var duringPromo = Rules.monthlyDuringPromo(c.offer(), monthly);
+            final var duringPromo = Rules.monthlyDuringPromo(c.promo(), monthly);
             if (duringPromo != null) {
-                lines.add("Les " + c.offer().getPromo().getDurationMonths() + " premiers mois : " + euro(duringPromo) + "/mois");
+                lines.add("Les " + c.promo().getDurationMonths() + " premiers mois : " + euro(duringPromo) + "/mois");
             }
         }
         if (c.terminal() != null) {

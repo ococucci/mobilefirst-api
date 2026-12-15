@@ -158,12 +158,16 @@ final class StubData {
             offer("home-5g", FamilyId.internet, OfferLevel.silver, "4G/5G Home", "Internet illimité à domicile", 34.99, openMl(10)),
             offer("pp-classique", FamilyId.prepaye, OfferLevel.card, "Carte Prépayée", "Sans engagement, rechargeable", 10, OpenMl.none()));
 
-    /** Remise api-promo advice de chaque offre éligible (une seule par offre). */
-    static final Map<String, Promo> PROMOS = Map.of(
-            "bl-60", new Promo("promo-10e-6m", "2201", "−10 € / 6 mois", 10, 6),
-            "bl-120", new Promo("promo-10e-6m", "2201", "−10 € / 6 mois", 10, 6),
-            "nb-100", new Promo("promo-10e-6m", "2201", "−10 € / 6 mois", 10, 6),
-            "home-5g", new Promo("promo-5e-12m", "2205", "−5 € / 12 mois", 5, 12));
+    private static final Promo PROMO_10E_6M = new Promo("promo-10e-6m", "2201", "−10 € / 6 mois", 10, 6);
+    private static final Promo PROMO_5E_12M = new Promo("promo-5e-12m", "2205", "−5 € / 12 mois", 5, 12);
+    private static final Promo PROMO_20E_3M = new Promo("promo-20e-3m", "2210", "−20 € / 3 mois", 20, 3);
+
+    /** Remises api-promo advice proposées avec chaque offre, dans l'ordre du service (la première par défaut). */
+    static final Map<String, List<Promo>> PROMOS = Map.of(
+            "bl-60", List.of(PROMO_10E_6M, PROMO_5E_12M),
+            "bl-120", List.of(PROMO_10E_6M),
+            "nb-100", List.of(PROMO_10E_6M, PROMO_20E_3M, PROMO_5E_12M),
+            "home-5g", List.of(PROMO_5E_12M));
 
     /** Pays du référentiel (identifiant ISO 3166-1 alpha-2, libellé). */
     static final List<Country> COUNTRIES = List.of(

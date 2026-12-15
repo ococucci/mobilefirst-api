@@ -6,7 +6,7 @@ import java.util.Optional;
 
 /**
  * Offre du catalogue avec ce qui en dépend : éligibilité Open ML, options proposées (prix propres à
- * l'offre, éventuellement incluses) et remise appliquée automatiquement (une seule par offre). Le niveau de
+ * l'offre, éventuellement incluses) et remises proposées (une seule est appliquée : celle choisie, la première par défaut). Le niveau de
  * l'offre fixe le tarif des terminaux vendus avec elle.
  */
 public class Offer {
@@ -22,13 +22,13 @@ public class Offer {
     private double price;
     private OpenMl openMl;
     private List<OfferOption> options;
-    /** Remise de l'offre ; null si elle n'en a pas. */
-    private Promo promo;
+    /** Remises api-promo advice proposées avec l'offre, dans l'ordre du service (la première est appliquée par défaut). */
+    private List<Promo> promos = List.of();
 
     public Offer() {
     }
 
-    public Offer(final String id, final FamilyId family, final OfferLevel level, final String label, final String detail, final double price, final OpenMl openMl, final List<OfferOption> options, final Promo promo) {
+    public Offer(final String id, final FamilyId family, final OfferLevel level, final String label, final String detail, final double price, final OpenMl openMl, final List<OfferOption> options, final List<Promo> promos) {
         this.id = id;
         this.family = family;
         this.level = level;
@@ -37,7 +37,7 @@ public class Offer {
         this.price = price;
         this.openMl = openMl;
         this.options = options;
-        this.promo = promo;
+        this.promos = promos == null ? List.of() : promos;
     }
 
     public String getId() {
@@ -104,12 +104,17 @@ public class Offer {
         this.options = options;
     }
 
-    public Promo getPromo() {
-        return promo;
+    public List<Promo> getPromos() {
+        return promos;
     }
 
-    public void setPromo(final Promo promo) {
-        this.promo = promo;
+    public void setPromos(final List<Promo> promos) {
+        this.promos = promos == null ? List.of() : promos;
+    }
+
+    /** Remise proposée avec cette offre. */
+    public Optional<Promo> promo(final String promoId) {
+        return promos.stream().filter(p -> p.getId().equals(promoId)).findFirst();
     }
 
     /** Option proposée avec cette offre. */
@@ -117,18 +122,18 @@ public class Offer {
         return options == null ? Optional.empty() : options.stream().filter(o -> o.getId().equals(optionId)).findFirst();
     }
 
-    /** Copie de l'offre avec la remise donnée. */
-    public Offer withPromo(final Promo promo) {
-        return copy(options, promo);
+    /** Copie de l'offre avec les remises données. */
+    public Offer withPromos(final List<Promo> otherPromos) {
+        return copy(options, otherPromos);
     }
 
     /** Copie de l'offre avec d'autres options (ex. seulement celles proposées en modification d'options). */
     public Offer withOptions(final List<OfferOption> otherOptions) {
-        return copy(otherOptions, promo);
+        return copy(otherOptions, promos);
     }
 
-    private Offer copy(final List<OfferOption> otherOptions, final Promo otherPromo) {
-        final var copy = new Offer(id, family, level, label, detail, price, openMl, otherOptions, otherPromo);
+    private Offer copy(final List<OfferOption> otherOptions, final List<Promo> otherPromos) {
+        final var copy = new Offer(id, family, level, label, detail, price, openMl, otherOptions, otherPromos);
         copy.setBscsId(bscsId);
         return copy;
     }
@@ -144,16 +149,16 @@ public class Offer {
     @Override
     public boolean equals(final Object o) {
         return this == o || o instanceof final Offer that
-                && Objects.equals(id, that.id) && Objects.equals(bscsId, that.bscsId) && Objects.equals(family, that.family) && level == that.level && Objects.equals(label, that.label) && Objects.equals(detail, that.detail) && Double.compare(price, that.price) == 0 && Objects.equals(openMl, that.openMl) && Objects.equals(options, that.options) && Objects.equals(promo, that.promo);
+                && Objects.equals(id, that.id) && Objects.equals(bscsId, that.bscsId) && Objects.equals(family, that.family) && level == that.level && Objects.equals(label, that.label) && Objects.equals(detail, that.detail) && Double.compare(price, that.price) == 0 && Objects.equals(openMl, that.openMl) && Objects.equals(options, that.options) && Objects.equals(promos, that.promos);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, family, level, label, detail, price, openMl, options, promo);
+        return Objects.hash(id, family, level, label, detail, price, openMl, options, promos);
     }
 
     @Override
     public String toString() {
-        return "Offer[" + "id=" + id + ", " + "family=" + family + ", " + "level=" + level + ", " + "label=" + label + ", " + "detail=" + detail + ", " + "price=" + price + ", " + "openMl=" + openMl + ", " + "options=" + options + ", " + "promo=" + promo + "]";
+        return "Offer[" + "id=" + id + ", " + "family=" + family + ", " + "level=" + level + ", " + "label=" + label + ", " + "detail=" + detail + ", " + "price=" + price + ", " + "openMl=" + openMl + ", " + "options=" + options + ", " + "promos=" + promos + "]";
     }
 }

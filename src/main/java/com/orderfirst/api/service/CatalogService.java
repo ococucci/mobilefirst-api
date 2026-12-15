@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.Optional;
 
-/** Offres complètes : catalogue Castor (offres et options) et remise api-promo advice. */
+/** Offres complètes : catalogue Castor (offres et options) et remises api-promo advice. */
 @Service
 public class CatalogService {
     private final CataloguePort catalogue;
@@ -63,6 +63,6 @@ public class CatalogService {
     }
 
     private Offer withPromo(final Offer offer) {
-        return offer.withPromo(promos.promoFor(offer.getId()).orElse(null));
+        return offer.withPromos(promos.promosFor(offer.getId()));
     }
 }

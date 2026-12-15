@@ -69,8 +69,8 @@ final class CatalogueStubs {
     @Stub
     static class PromoAdvice implements PromoAdvicePort {
         @Override
-        public Optional<Promo> promoFor(final String offerId) {
-            return Optional.ofNullable(StubData.PROMOS.get(offerId));
+        public List<Promo> promosFor(final String offerId) {
+            return StubData.PROMOS.getOrDefault(offerId, List.of());
         }
     }
 

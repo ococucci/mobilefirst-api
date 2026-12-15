@@ -8,6 +8,7 @@ import com.orderfirst.api.model.Line;
 import com.orderfirst.api.model.Offer;
 import com.orderfirst.api.model.OfferLevel;
 import com.orderfirst.api.model.OfferOption;
+import com.orderfirst.api.model.Promo;
 import com.orderfirst.api.model.Score;
 import com.orderfirst.api.model.Terminal;
 
@@ -235,8 +236,8 @@ public final class Rules {
     }
 
     /** Mensualité pendant la remise de l'offre (appliquée automatiquement) ; null si l'offre n'a pas de remise. */
-    public static Double monthlyDuringPromo(final Offer offer, final double monthly) {
-        return offer.getPromo() == null ? null : Math.max(0, round(monthly - offer.getPromo().getMonthlyDiscount()));
+    public static Double monthlyDuringPromo(final Promo promo, final double monthly) {
+        return promo == null ? null : Math.max(0, round(monthly - promo.getMonthlyDiscount()));
     }
 
     public static double simChangeFee(final String reasonId) {

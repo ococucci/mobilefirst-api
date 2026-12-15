@@ -18,6 +18,7 @@ import com.orderfirst.api.model.OrderValidated;
 import com.orderfirst.api.model.Address;
 import com.orderfirst.api.model.PortabilityEligibility;
 import com.orderfirst.api.model.ProductRef;
+import com.orderfirst.api.model.Promo;
 import com.orderfirst.api.model.Score;
 import com.orderfirst.api.model.Sponsor;
 import com.orderfirst.api.model.TerminalSnapshot;
@@ -132,10 +133,10 @@ public class OrderService {
     }
 
     /**
-     * Résultat des contrôles : numéro de la ligne concernée, montant à régler en caisse et, pour une acquisition
-     * avec terminal, le terminal vendu au prix du niveau de l'offre.
+     * Résultat des contrôles : numéro de la ligne concernée, montant à régler en caisse, remise choisie parmi celles de
+     * l'offre et, pour une acquisition avec terminal, le terminal vendu au prix du niveau de l'offre.
      */
-    public record Checked(String msisdn, double cashDue, Customer customer, Offer offer, Line line, TerminalSnapshot terminal) {
+    public record Checked(String msisdn, double cashDue, Customer customer, Offer offer, Promo promo, Line line, TerminalSnapshot terminal) {
     }
 
     public Checked validate(final OrderRequest r) {
@@ -168,7 +169,7 @@ public class OrderService {
             confirmation(r, v);
         }
         v.throwIfInvalid();
-        normalizeRefs(r, checked.offer());
+        normalizeRefs(r, checked);
         return checked;
     }
 
@@ -176,17 +177,16 @@ public class OrderService {
      * Références de la commande telles que dans le catalogue : identifiant BSCS et libellé de l'offre, de sa remise et des options
      * (ceux envoyés par le front ne font pas foi).
      */
-    private static void normalizeRefs(final OrderRequest r, final Offer offer) {
+    private static void normalizeRefs(final OrderRequest r, final Checked checked) {
+        final var offer = checked.offer();
         if (offer == null) {
             return;
         }
         if (r.getOffer() != null && offer.getId().equals(r.getOfferId())) {
             r.setOffer(ProductRef.of(offer));
-            // Remise api-promo advice de l'offre (pas Open ML) : celle du catalogue, quelle que soit celle envoyée.
-            r.setPromo(offer.getPromo() == null ? null : ProductRef.of(offer.getPromo()));
-        } else {
-            r.setPromo(null);
         }
+        // Remise api-promo advice choisie (pas Open ML), telle que dans le catalogue ; null si l'offre n'en a pas.
+        r.setPromo(checked.promo() == null ? null : ProductRef.of(checked.promo()));
         if (r.getOptions() != null) {
             r.setOptions(r.getOptionsOrEmpty().stream()
                     .map(id -> offer.option(id).map(ProductRef::of).orElse(new ProductRef(id, null, null))).toList());
@@ -203,6 +203,7 @@ public class OrderService {
         number(r.getNumber(), r.getBillingAddress(), v);
         final var offer = offer(r.getOfferId(), customer.getScore(), v);
         checkOptions(r, offer, v);
+        final var promo = selectedPromo(r, offer, v);
         openMl(r, offer, null, v);
         checkSim(r, v);
         final var isCard = offer != null && offer.getFamily() == FamilyId.prepaye;
@@ -219,7 +220,7 @@ public class OrderService {
         }
         final var msisdn = r.getNumber() == null ? "" : Rules.digits(
                 r.getNumber().getMode() == NumberMode.portabilite ? r.getNumber().getPortedMsisdn() : r.getNumber().getMsisdn());
-        return new Checked(msisdn, Rules.acquisitionCashDue(offer, terminal == null ? 0 : terminal.getPrice()), customer, offer, null, terminal);
+        return new Checked(msisdn, Rules.acquisitionCashDue(offer, terminal == null ? 0 : terminal.getPrice()), customer, offer, promo, null, terminal);
     }
 
     private Checked forfait(final OrderRequest r, final Customer customer, final Validation v) {
@@ -236,9 +237,10 @@ public class OrderService {
         v.check(offer != null && line != null && !offer.getId().equals(line.getOfferId()) && !catalog.isEligible(line.getOfferId(), offer.getId()),
                 "offer", "Cette offre n'est pas proposée depuis l'offre actuelle de la ligne.");
         checkOptions(r, offer, v);
+        final var promo = selectedPromo(r, offer, v);
         openMl(r, offer, line, v);
         // Passage à une Carte Prépayée : son tarif unique est à régler en caisse.
-        return new Checked(line == null ? "" : line.getMsisdn(), Rules.oneOffPrice(offer), customer, offer, line, null);
+        return new Checked(line == null ? "" : line.getMsisdn(), Rules.oneOffPrice(offer), customer, offer, promo, line, null);
     }
 
     private Checked options(final OrderRequest r, final Customer customer, final Validation v) {
@@ -252,7 +254,7 @@ public class OrderService {
             v.check(Objects.equals(paidOptions(offer, line.getOptions()), paidOptions(offer, r.getOptionsOrEmpty())), "options",
                     "Ajoutez ou retirez au moins une option.");
         }
-        return new Checked(line == null ? "" : line.getMsisdn(), 0, customer, offer, line, null);
+        return new Checked(line == null ? "" : line.getMsisdn(), 0, customer, offer, null, line, null);
     }
 
     /** Offre actuelle de la ligne, avec pour options celles du service eligibleOptions (hors catalogue si besoin). */
@@ -275,7 +277,7 @@ public class OrderService {
         v.check(ReferenceData.simReasons().stream().noneMatch(reason -> reason.getId().equals(r.getSimReason())), "simReason",
                 "Choisissez la raison du changement.");
         checkSim(r, v);
-        return new Checked(line == null ? "" : line.getMsisdn(), Rules.simChangeFee(r.getSimReason()), customer, null, line, null);
+        return new Checked(line == null ? "" : line.getMsisdn(), Rules.simChangeFee(r.getSimReason()), customer, null, null, line, null);
     }
 
     // ----- Contrôles communs
@@ -351,6 +353,23 @@ public class OrderService {
         v.check(!Rules.allowedFamilies(score).contains(offer.getFamily()), "offer",
                 "Score " + score + " : seule l'offre Carte Prépayée est vendable.");
         return offer;
+    }
+
+    /**
+     * Remise api-promo advice choisie : celle envoyée si elle est proposée avec l'offre, la première de l'offre si
+     * aucune n'est envoyée ; null si l'offre n'a pas de remise.
+     */
+    private static Promo selectedPromo(final OrderRequest r, final Offer offer, final Validation v) {
+        if (offer == null) {
+            return null;
+        }
+        final var sent = r.getPromo() == null ? null : r.getPromo().getId();
+        if (isBlank(sent)) {
+            return offer.getPromos().isEmpty() ? null : offer.getPromos().get(0);
+        }
+        final var promo = offer.promo(sent).orElse(null);
+        v.check(promo == null, "promo", "Remise non proposée avec cette offre.");
+        return promo;
     }
 
     private void checkOptions(final OrderRequest r, final Offer offer, final Validation v) {
@@ -440,7 +459,7 @@ public class OrderService {
         final boolean openMl = !isBlank(r.getOpenMlSponsorMsisdn()) && Rules.isOpenMlAvailable(offer, c.line());
         final double monthly = Rules.monthly(offer, r.getOptionsOrEmpty(), openMl);
         return new OfferSnapshot(offer.getId(), offer.getLabel(), offer.getPrice(), Rules.selectedOptions(offer, r.getOptionsOrEmpty()),
-                offer.getPromo(), openMl ? openMlApplied(r, offer) : null, monthly, Rules.monthlyDuringPromo(offer, monthly));
+                c.promo(), openMl ? openMlApplied(r, offer) : null, monthly, Rules.monthlyDuringPromo(c.promo(), monthly));
     }
 
     /** Remise Open ML de la commande : sponsor de la commande (revérifié auprès d'api RHOC à la validation). */

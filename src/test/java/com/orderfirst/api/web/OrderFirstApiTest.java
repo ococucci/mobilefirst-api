@@ -232,7 +232,7 @@ class OrderFirstApiTest {
         final var token = sponsorToken("0690 65 43 21");
         final var order = """
                 {"flow":"acquisition","customerId":"CL-000101","holder":%s,"billingAddress":%s,
-                 "number":{"mode":"nouveau","msisdn":"0690123481"},"offer":{"id":"bl-60","bscsId":"999","libelle":"falsifié"},"promo":{"id":"promo-x","bscsId":"1","libelle":"faux"},"options":[{"id":"multisim"}],
+                 "number":{"mode":"nouveau","msisdn":"0690123481"},"offer":{"id":"bl-60","bscsId":"999","libelle":"falsifié"},"promo":{"id":"promo-10e-6m","bscsId":"1","libelle":"faux"},"options":[{"id":"multisim"}],
                  "openMlSponsor":{"msisdn":"590690654321","lastName":"falsifié","tokenId":"%s"},"openMlConditionsAccepted":true,
                  "sim":{"type":"physique","iccid":"8933 0100 0000 0000 019"},
                  "terminal":{"id":"sam-a15","colorId":"sam-a15-noir","imei":"490154203237518"},%s}"""
@@ -256,7 +256,7 @@ class OrderFirstApiTest {
         // Offre et options référencées avec l'identifiant BSCS et le libellé du catalogue (pas ceux envoyés par le front).
         assertEquals(new ProductRef("bl-60", "1092", "Forfait bloqué 60 Go"), published().getOrder().getOffer());
         assertEquals("303", published().getOrder().getOptions().get(0).getBscsId());
-        // Remise de l'offre (api-promo advice) : celle du catalogue, pas celle envoyée.
+        // Remise choisie (api-promo advice) : bscsId et libellé du catalogue, pas ceux envoyés.
         assertEquals(new ProductRef("promo-10e-6m", "2201", "−10 € / 6 mois"), published().getOrder().getPromo());
         assertEquals("multisim", published().getOrder().getOptions().get(0).getId());
         // Sponsor (nom et prénom selon RHOC) et jeton de la vérification conservés avec la commande.
@@ -277,14 +277,15 @@ class OrderFirstApiTest {
     @Test
     void catalogOffersCarryTheirOptionsAndPromos() throws Exception {
         mvc.perform(get("/api/v1/catalog/offers"))
-                .andExpect(jsonPath("$[?(@.id == 'bl-60')].promo.monthlyDiscount").value(hasItem(10.0)))
-                .andExpect(jsonPath("$[?(@.id == 'bl-20')].promo").value(hasItem(nullValue())))
+                .andExpect(jsonPath("$[?(@.id == 'bl-60')].promos[0].monthlyDiscount").value(hasItem(10.0)))
+                .andExpect(jsonPath("$[?(@.id == 'bl-60')].promos[1].id").value(hasItem("promo-5e-12m")))
+                .andExpect(jsonPath("$[?(@.id == 'bl-20')].promos").value(hasItem(empty())))
                 .andExpect(jsonPath("$[?(@.id == 'bl-120')].options[?(@.id == 'europe')].included").value(hasItem(true)))
                 .andExpect(jsonPath("$[?(@.id == 'nb-200')].options[?(@.id == 'international')].price").value(hasItem(8.0)))
                 .andExpect(jsonPath("$[?(@.id == 'pp-classique')].openMl.eligible").value(hasItem(false)))
                 .andExpect(jsonPath("$[?(@.id == 'bl-60')].openMl.id").value(hasItem("OPENML_10E")))
                 .andExpect(jsonPath("$[?(@.id == 'bl-60')].bscsId").value(hasItem("1092")))
-                .andExpect(jsonPath("$[?(@.id == 'bl-60')].promo.bscsId").value(hasItem("2201")))
+                .andExpect(jsonPath("$[?(@.id == 'bl-60')].promos[0].bscsId").value(hasItem("2201")))
                 .andExpect(jsonPath("$[?(@.id == 'bl-60')].options[?(@.id == 'multisim')].bscsId").value(hasItem("303")))
                 .andExpect(jsonPath("$[?(@.id == 'bl-60')].openMl.label").value(hasItem("Open ML −10 €/mois")))
                 .andExpect(jsonPath("$[?(@.id == 'bl-20')].openMl.label").value(hasItem("Open ML −5 €/mois")))
@@ -630,14 +631,38 @@ class OrderFirstApiTest {
     }
 
     @Test
+    void theChosenPromoIsApplied() throws Exception {
+        final var order = """
+                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550123","offer":{"id":"bl-60"}%s}""";
+        // Remise non proposée avec l'offre : refusée.
+        send("/api/v1/contracts", order.formatted(",\"promo\":{\"id\":\"promo-20e-3m\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[?(@.field == 'promo')].message").value(hasItem("Remise non proposée avec cette offre.")));
+        // Deuxième remise de l'offre choisie : c'est elle qui est appliquée (contrat, mensualité, commande).
+        final var second = order.formatted(",\"promo\":{\"id\":\"promo-5e-12m\"}");
+        send("/api/v1/orders", confirmed(second, contract(second))).andExpect(status().isCreated());
+        assertEquals(new ProductRef("promo-5e-12m", "2205", "−5 € / 12 mois"), published().getOrder().getPromo());
+        assertEquals("promo-5e-12m", published().getOffer().getPromo().getId());
+        assertEquals(17.99, published().getOffer().getMonthlyPriceDuringPromo());
+    }
+
+    @Test
+    void withoutAChosenPromoTheFirstOneApplies() throws Exception {
+        final var order = """
+                {"flow":"forfait","customerId":"CL-000201","lineMsisdn":"0690400501","offer":{"id":"nb-100"}}""";
+        send("/api/v1/orders", confirmed(order, contract(order))).andExpect(status().isCreated());
+        assertEquals(new ProductRef("promo-10e-6m", "2201", "−10 € / 6 mois"), published().getOrder().getPromo());
+    }
+
+    @Test
     void cardLineChangesPlanWithoutOpenMl() throws Exception {
         final var order = """
-                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550124","offer":{"id":"nb-10"},"promo":{"id":"promo-10e-6m"},"openMlSponsor":{"msisdn":"0690654321"}}""";
+                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550124","offer":{"id":"nb-10"},"openMlSponsor":{"msisdn":"0690654321"}}""";
         send("/api/v1/contracts", order).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("openMlSponsor"));
         final var withoutOpenMl = order.replace(",\"openMlSponsor\":{\"msisdn\":\"0690654321\"}", "");
         send("/api/v1/orders", confirmed(withoutOpenMl, contract(withoutOpenMl))).andExpect(status().isCreated());
-        // Forfait 10 Go sans remise : la promo envoyée n'est pas gardée.
+        // Forfait 10 Go sans remise : pas de promo dans la commande.
         assertNull(published().getOrder().getPromo());
         mvc.perform(get("/api/v1/customers/CL-000101/pending-lines")).andExpect(jsonPath("$").value(hasItem("0690550124")));
     }

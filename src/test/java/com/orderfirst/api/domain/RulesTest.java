@@ -119,12 +119,11 @@ class RulesTest {
     }
 
     @Test
-    void promosApplyAutomatically() {
-        final var offer = offer(FamilyId.bloque, 22.99, false);
-        assertNull(Rules.monthlyDuringPromo(offer, 17.99));
-        final var promoted = offer.withPromo(new Promo("p", "−10 € / 6 mois", 10, 6));
-        assertEquals(7.99, Rules.monthlyDuringPromo(promoted, 17.99));
-        assertEquals(0, Rules.monthlyDuringPromo(promoted, 4));
+    void monthlyDuringTheChosenPromo() {
+        assertNull(Rules.monthlyDuringPromo(null, 17.99));
+        final var promo = new Promo("p", "−10 € / 6 mois", 10, 6);
+        assertEquals(7.99, Rules.monthlyDuringPromo(promo, 17.99));
+        assertEquals(0, Rules.monthlyDuringPromo(promo, 4));
     }
 
     @Test
