@@ -15,6 +15,7 @@ import static com.orderfirst.api.domain.Rules.isBlank;
  */
 public final class Validation {
     public static final String MSISDN_MESSAGE = "Numéro invalide : 10 chiffres commençant par 06 ou 07.";
+    public static final String CONTACT_MOBILE_MESSAGE = "Numéro invalide : 06 ou 07 sur 10 chiffres, ou au format international (ex. 590690123456).";
 
     private final Map<String, String> errors = new LinkedHashMap<>();
 
@@ -68,7 +69,7 @@ public final class Validation {
             if (isBlank(i.getMobileContact())) {
                 check(true, prefix + ".mobileContact", "Le mobile de contact est obligatoire.");
             } else {
-                check(!Rules.isValidMsisdn(i.getMobileContact()), prefix + ".mobileContact", MSISDN_MESSAGE);
+                check(!Rules.isValidContactMobile(i.getMobileContact()), prefix + ".mobileContact", CONTACT_MOBILE_MESSAGE);
             }
             if (isBlank(i.getEmail())) {
                 check(true, prefix + ".email", "L'email est obligatoire.");

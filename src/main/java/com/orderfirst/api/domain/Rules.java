@@ -61,6 +61,18 @@ public final class Rules {
         return value != null && MSISDN.matcher(value.replaceAll("[\\s.]", "")).matches();
     }
 
+    /**
+     * Mobile de contact : format national (0690 12 34 56) ou international (590690123456, +590 690 12 34 56,
+     * 0033 6 12 34 56 78), pour un mobile 06 ou 07.
+     */
+    public static boolean isValidContactMobile(final String value) {
+        if (value == null) {
+            return false;
+        }
+        final var v = value.trim().replaceFirst("^00", "+");
+        return v.matches("^\\+?[\\d\\s.]+$") && MSISDN.matcher(nationalNumber(v)).matches();
+    }
+
     public static boolean isValidRio(final String value) {
         return RIO.matcher(compact(value)).matches();
     }
