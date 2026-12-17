@@ -4,6 +4,8 @@ import com.orderfirst.api.model.OfferLevel;
 import com.orderfirst.api.model.OfferOption;
 import com.orderfirst.api.model.OpenMlApplied;
 import com.orderfirst.api.model.OrderValidated;
+import com.orderfirst.api.model.ChangeServiceDto;
+import com.orderfirst.api.model.ChangeServiceOption;
 import com.orderfirst.api.model.ProductRef;
 import com.orderfirst.api.model.Sponsor;
 import com.orderfirst.api.port.OrderEventPublisher;
@@ -471,8 +473,12 @@ class OrderFirstApiTest {
         // Multi-SIM retirée, Sécurité ajoutée ; TV Everywhere gardée ; les services techniques ne sont pas retirés.
         send("/api/v1/orders", """
                 {"flow":"options","customerId":"CL-000201","lineMsisdn":"0690400502","options":[{"id":"tv-gratuite"},{"id":"securite"}],
+                 "changeService":{"add":[{"id":"securite"},{"id":"international"}],"remove":[],"modify":[]},
                  "cgvAccepted":true,"privacyAccepted":true}""")
                 .andExpect(status().isCreated());
+        // ChangeServiceDto recalculé par le serveur (celui envoyé par le front ne fait pas foi), avec bscsId et libellés.
+        assertEquals(new ChangeServiceDto(List.of(new ChangeServiceOption("securite", "305", "Sécurité mobile")),
+                List.of(new ChangeServiceOption("multisim", "303", "Multi-SIM")), List.of()), published().getOrder().getChangeService());
         final var change = published().getOptionsChange();
         assertEquals(List.of("securite"), change.getAdded().stream().map(OfferOption::getId).toList());
         assertEquals(List.of("multisim"), change.getRemoved().stream().map(OfferOption::getId).toList());

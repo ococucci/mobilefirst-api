@@ -12,7 +12,7 @@ import java.util.Objects;
  *   <li>acquisition : holder, billingAddress, number, offer, options, openMlSponsor, openMlConditionsAccepted,
  *       sim, terminal, ibanToken ;</li>
  *   <li>forfait : lineMsisdn, offer, options, openMlSponsor, openMlConditionsAccepted ;</li>
- *   <li>options : lineMsisdn, options (liste complète souhaitée, le serveur calcule ajouts et retraits) ;</li>
+ *   <li>options : lineMsisdn, options (liste complète souhaitée), changeService (ajouts et retraits, recalculés par le serveur) ;</li>
  *   <li>sim : lineMsisdn, simReason, sim.</li>
  * </ul>
  * Contrat (sauf options) : contractRef issu de POST /contracts et contractSigned.
@@ -37,6 +37,8 @@ public class OrderRequest {
     private ProductRef offer;
     private ProductRef promo;
     private List<ProductRef> options;
+    /** Modification d'options : ajouts et retraits (préparés par le front, recalculés par le serveur). */
+    private ChangeServiceDto changeService;
     private Sponsor openMlSponsor;
     private Boolean openMlConditionsAccepted;
     private SimChoice sim;
@@ -126,6 +128,14 @@ public class OrderRequest {
 
     public void setOffer(final ProductRef offer) {
         this.offer = offer;
+    }
+
+    public ChangeServiceDto getChangeService() {
+        return changeService;
+    }
+
+    public void setChangeService(final ChangeServiceDto changeService) {
+        this.changeService = changeService;
     }
 
     public ProductRef getPromo() {
@@ -245,16 +255,16 @@ public class OrderRequest {
     @Override
     public boolean equals(final Object o) {
         return this == o || o instanceof final OrderRequest that
-                && Objects.equals(flow, that.flow) && Objects.equals(customerId, that.customerId) && Objects.equals(lineMsisdn, that.lineMsisdn) && Objects.equals(holder, that.holder) && Objects.equals(billingAddress, that.billingAddress) && Objects.equals(number, that.number) && Objects.equals(offer, that.offer) && Objects.equals(promo, that.promo) && Objects.equals(options, that.options) && Objects.equals(openMlSponsor, that.openMlSponsor) && Objects.equals(openMlConditionsAccepted, that.openMlConditionsAccepted) && Objects.equals(sim, that.sim) && Objects.equals(terminal, that.terminal) && Objects.equals(ibanToken, that.ibanToken) && Objects.equals(simReason, that.simReason) && Objects.equals(contractRef, that.contractRef) && Objects.equals(contractSigned, that.contractSigned) && Objects.equals(cgvAccepted, that.cgvAccepted) && Objects.equals(privacyAccepted, that.privacyAccepted);
+                && Objects.equals(flow, that.flow) && Objects.equals(customerId, that.customerId) && Objects.equals(lineMsisdn, that.lineMsisdn) && Objects.equals(holder, that.holder) && Objects.equals(billingAddress, that.billingAddress) && Objects.equals(number, that.number) && Objects.equals(offer, that.offer) && Objects.equals(promo, that.promo) && Objects.equals(options, that.options) && Objects.equals(changeService, that.changeService) && Objects.equals(openMlSponsor, that.openMlSponsor) && Objects.equals(openMlConditionsAccepted, that.openMlConditionsAccepted) && Objects.equals(sim, that.sim) && Objects.equals(terminal, that.terminal) && Objects.equals(ibanToken, that.ibanToken) && Objects.equals(simReason, that.simReason) && Objects.equals(contractRef, that.contractRef) && Objects.equals(contractSigned, that.contractSigned) && Objects.equals(cgvAccepted, that.cgvAccepted) && Objects.equals(privacyAccepted, that.privacyAccepted);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(flow, customerId, lineMsisdn, holder, billingAddress, number, offer, promo, options, openMlSponsor, openMlConditionsAccepted, sim, terminal, ibanToken, simReason, contractRef, contractSigned, cgvAccepted, privacyAccepted);
+        return Objects.hash(flow, customerId, lineMsisdn, holder, billingAddress, number, offer, promo, options, changeService, openMlSponsor, openMlConditionsAccepted, sim, terminal, ibanToken, simReason, contractRef, contractSigned, cgvAccepted, privacyAccepted);
     }
 
     @Override
     public String toString() {
-        return "OrderRequest[" + "flow=" + flow + ", " + "customerId=" + customerId + ", " + "lineMsisdn=" + lineMsisdn + ", " + "holder=" + holder + ", " + "billingAddress=" + billingAddress + ", " + "number=" + number + ", " + "offer=" + offer + ", " + "promo=" + promo + ", " + "options=" + options + ", " + "openMlSponsor=" + openMlSponsor + ", " + "openMlConditionsAccepted=" + openMlConditionsAccepted + ", " + "sim=" + sim + ", " + "terminal=" + terminal + ", " + "ibanToken=" + ibanToken + ", " + "simReason=" + simReason + ", " + "contractRef=" + contractRef + ", " + "contractSigned=" + contractSigned + ", " + "cgvAccepted=" + cgvAccepted + ", " + "privacyAccepted=" + privacyAccepted + "]";
+        return "OrderRequest[" + "flow=" + flow + ", " + "customerId=" + customerId + ", " + "lineMsisdn=" + lineMsisdn + ", " + "holder=" + holder + ", " + "billingAddress=" + billingAddress + ", " + "number=" + number + ", " + "offer=" + offer + ", " + "promo=" + promo + ", " + "options=" + options + ", " + "changeService=" + changeService + ", " + "openMlSponsor=" + openMlSponsor + ", " + "openMlConditionsAccepted=" + openMlConditionsAccepted + ", " + "sim=" + sim + ", " + "terminal=" + terminal + ", " + "ibanToken=" + ibanToken + ", " + "simReason=" + simReason + ", " + "contractRef=" + contractRef + ", " + "contractSigned=" + contractSigned + ", " + "cgvAccepted=" + cgvAccepted + ", " + "privacyAccepted=" + privacyAccepted + "]";
     }
 }

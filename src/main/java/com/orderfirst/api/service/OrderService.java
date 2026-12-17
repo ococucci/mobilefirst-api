@@ -4,6 +4,7 @@ import com.orderfirst.api.model.NumberChoice;
 import com.orderfirst.api.model.OfferOption;
 import com.orderfirst.api.model.OfferSnapshot;
 import com.orderfirst.api.model.OpenMlApplied;
+import com.orderfirst.api.model.ChangeServiceDto;
 import com.orderfirst.api.model.OptionsChange;
 import com.orderfirst.api.model.CreatedOrder;
 import com.orderfirst.api.model.Customer;
@@ -105,6 +106,10 @@ public class OrderService {
         final var checked = validate(request);
         final var offer = request.getFlow() == Flow.acquisition || request.getFlow() == Flow.forfait ? snapshot(request, checked) : null;
         final var optionsChange = request.getFlow() == Flow.options ? optionsChange(request, checked) : null;
+        if (optionsChange != null) {
+            // Ajouts et retraits tels que calculés par le serveur (ceux préparés par le front ne font pas foi).
+            request.setChangeService(ChangeServiceDto.of(optionsChange));
+        }
         final var created = orders.create(checked.msisdn(), payload(request, checked, offer, optionsChange));
         if (request.getFlow() == Flow.acquisition && request.getNumber().getMode() == NumberMode.nouveau) {
             ressource.reserve(request.getNumber().getMsisdn());
