@@ -39,24 +39,24 @@ final class StubData {
                         new Address("12", "rue des Flamboyants", "97100", "Basse-Terre", "GUADELOUPE", "Résidence Les Palmiers, bât. B"),
                         Score.vert,
                         List.of(
-                                new Line("0690123456", "bl-60", "Forfait bloqué 60 Go", 22.99, false, SimType.physique, List.of("europe", "multisim")),
-                                new Line("0690550123", "nb-100", "Forfait 100 Go", 24.99, false, SimType.esim, List.of()),
-                                new Line("0690550124", "pp-classique", "Card prépayée", null, true, SimType.physique, List.of()),
-                                new Line("0690550125", "nb-10", "Forfait 10 Go", 9.99, false, SimType.physique, List.of()))),
+                                new Line("0690123456", "bl-60", "Forfait bloqué 60 Go", 22.99, false, SimType.physique, List.of("europe", "multisim"), "2199201", "8933010000000000100"),
+                                new Line("0690550123", "nb-100", "Forfait 100 Go", 24.99, false, SimType.esim, List.of(), "2199202", "8933010000000000118"),
+                                new Line("0690550124", "pp-classique", "Card prépayée", null, true, SimType.physique, List.of(), "2199203", "8933010000000000126"),
+                                new Line("0690550125", "nb-10", "Forfait 10 Go", 9.99, false, SimType.physique, List.of(), "2199204", "8933010000000000134"))),
                 new Customer("CL-000102", CustomerType.GP,
                         new Identity("M.", "Martin", "Jean", "1975-07-02", "972 · Martinique", "FR",
                                 PieceType.PASSEPORT, "19FR55120", "0696778899", "jean.martin@exemple.fr"),
                         null,
                         new Address("4", "avenue des Caraïbes", "97200", "Fort-de-France", "MARTINIQUE", ""),
                         Score.orange,
-                        List.of(new Line("0696778899", "pp-classique", "Card prépayée", null, true, SimType.physique, List.of()))),
+                        List.of(new Line("0696778899", "pp-classique", "Card prépayée", null, true, SimType.physique, List.of(), "2199205", "8933010000000000142"))),
                 new Customer("CL-000103", CustomerType.GP,
                         new Identity("M.", "Bernard", "Luc", "1990-11-21", "973 · Guyane", "",
                                 PieceType.CNI, "88CD12345", "0694999000", "luc.bernard@exemple.fr"),
                         null,
                         new Address("8", "rue Lallouette", "97300", "Cayenne", "GUYANE FRANCAISE", ""),
                         Score.rouge,
-                        List.of(new Line("0694999000", "nb-10", "Forfait 10 Go", 9.99, false, SimType.physique, List.of()))),
+                        List.of(new Line("0694999000", "nb-10", "Forfait 10 Go", 9.99, false, SimType.physique, List.of(), "2199206", "8933010000000000159"))),
                 new Customer("CL-000201", CustomerType.PRO,
                         new Identity("Mme", "Lebon", "Sophie", "1982-05-09", "971 · Guadeloupe", "FR",
                                 PieceType.CNI, "45GH78901", "0690400500", "contact@boulangerie-des-iles.fr"),
@@ -64,11 +64,11 @@ final class StubData {
                         new Address("25", "boulevard Légitimus", "97110", "Pointe-à-Pitre", "GUADELOUPE", ""),
                         Score.vert,
                         List.of(
-                                new Line("0690400500", "nb-200", "Forfait 200 Go 5G", 34.99, false, SimType.physique, List.of("international")),
-                                new Line("0690400501", "nb-10", "Forfait 10 Go", 9.99, false, SimType.esim, List.of()),
+                                new Line("0690400500", "nb-200", "Forfait 200 Go 5G", 34.99, false, SimType.physique, List.of("international"), "2199207", "8933010000000000167"),
+                                new Line("0690400501", "nb-10", "Forfait 10 Go", 9.99, false, SimType.esim, List.of(), "2199208", "8933010000000000175"),
                                 // Ancienne offre retirée du catalogue ; la ligne porte aussi des services techniques.
                                 new Line("0690400502", LEGACY_OFFER, "Forfait Pro 50 Go (ancienne offre)", 27.99, false, SimType.physique,
-                                        List.of("tv-gratuite", "multisim", "service-voix", "messagerie-vocale", "engagement-initial")))));
+                                        List.of("tv-gratuite", "multisim", "service-voix", "messagerie-vocale", "engagement-initial"), "2199209", "8933010000000000183"))));
     }
 
     /** Lignes ayant une commande en cours (information portée par api-order). */

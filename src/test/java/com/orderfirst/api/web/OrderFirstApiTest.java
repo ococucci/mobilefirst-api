@@ -118,6 +118,9 @@ class OrderFirstApiTest {
         mvc.perform(get("/api/v1/customers/CL-000101/lines"))
                 .andExpect(jsonPath("$.length()").value(4))
                 .andExpect(jsonPath("$[2].isCard").value(true))
+                // Contrat BSCS et SIM actuelle de chaque ligne.
+                .andExpect(jsonPath("$[0].contractId").value("2199201"))
+                .andExpect(jsonPath("$[0].iccid").value("8933010000000000100"))
                 .andExpect(jsonPath("$[2].monthlyPrice").isEmpty());
         mvc.perform(get("/api/v1/customers/CL-999999/lines")).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/customers").param("msisdn", "0690000001"))

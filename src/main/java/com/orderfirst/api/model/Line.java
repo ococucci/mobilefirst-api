@@ -17,6 +17,10 @@ public class Line {
     private SimType simType;
     /** Identifiants des options actives. */
     private List<String> options;
+    /** Identifiant BSCS du contrat de la ligne (CO_ID). */
+    private String contractId;
+    /** Numéro (ICCID) de la carte SIM actuelle de la ligne. */
+    private String iccid;
 
     public Line() {
     }
@@ -29,6 +33,13 @@ public class Line {
         this.card = card;
         this.simType = simType;
         this.options = options;
+    }
+
+    public Line(final String msisdn, final String offerId, final String offerLabel, final Double monthlyPrice, final boolean card,
+                final SimType simType, final List<String> options, final String contractId, final String iccid) {
+        this(msisdn, offerId, offerLabel, monthlyPrice, card, simType, options);
+        this.contractId = contractId;
+        this.iccid = iccid;
     }
 
     public String getMsisdn() {
@@ -89,19 +100,36 @@ public class Line {
         this.options = options;
     }
 
+    public String getContractId() {
+        return contractId;
+    }
+
+    public void setContractId(final String contractId) {
+        this.contractId = contractId;
+    }
+
+    public String getIccid() {
+        return iccid;
+    }
+
+    public void setIccid(final String iccid) {
+        this.iccid = iccid;
+    }
+
     @Override
     public boolean equals(final Object o) {
         return this == o || o instanceof final Line that
-                && Objects.equals(msisdn, that.msisdn) && Objects.equals(offerId, that.offerId) && Objects.equals(offerLabel, that.offerLabel) && Objects.equals(monthlyPrice, that.monthlyPrice) && card == that.card && Objects.equals(simType, that.simType) && Objects.equals(options, that.options);
+                && Objects.equals(msisdn, that.msisdn) && Objects.equals(offerId, that.offerId) && Objects.equals(offerLabel, that.offerLabel) && Objects.equals(monthlyPrice, that.monthlyPrice) && card == that.card && Objects.equals(simType, that.simType) && Objects.equals(options, that.options)
+                && Objects.equals(contractId, that.contractId) && Objects.equals(iccid, that.iccid);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(msisdn, offerId, offerLabel, monthlyPrice, card, simType, options);
+        return Objects.hash(msisdn, offerId, offerLabel, monthlyPrice, card, simType, options, contractId, iccid);
     }
 
     @Override
     public String toString() {
-        return "Line[" + "msisdn=" + msisdn + ", " + "offerId=" + offerId + ", " + "offerLabel=" + offerLabel + ", " + "monthlyPrice=" + monthlyPrice + ", " + "card=" + card + ", " + "simType=" + simType + ", " + "options=" + options + "]";
+        return "Line[" + "msisdn=" + msisdn + ", " + "offerId=" + offerId + ", " + "offerLabel=" + offerLabel + ", " + "monthlyPrice=" + monthlyPrice + ", " + "card=" + card + ", " + "simType=" + simType + ", " + "options=" + options + ", " + "contractId=" + contractId + ", " + "iccid=" + iccid + "]";
     }
 }
