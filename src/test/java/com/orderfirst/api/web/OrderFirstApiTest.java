@@ -697,6 +697,9 @@ class OrderFirstApiTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.cashDue").value(10.0))
                 .andReturn().getResponse().getContentAsString();
+        // Titulaire et adresse repris du client (non envoyés par le front).
+        assertEquals("Dupont", published().getOrder().getHolder().getNom());
+        assertEquals("97100", published().getOrder().getBillingAddress().getCodePostal());
         final var number = body.replaceAll(".*\"orderNumber\":\"([^\"]+)\".*", "$1");
         send("/api/v1/orders/" + number + "/cash-payments", "{\"amount\":5}")
                 .andExpect(status().isBadRequest())

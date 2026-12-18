@@ -183,6 +183,11 @@ public class OrderService {
      * (ceux envoyés par le front ne font pas foi).
      */
     private static void normalizeRefs(final OrderRequest r, final Checked checked) {
+        if (r.getFlow() == Flow.sim && checked.customer() != null) {
+            // Changement de SIM : titulaire et adresse du client tels que connus du SI (le front ne les envoie pas).
+            r.setHolder(checked.customer().getIdentity());
+            r.setBillingAddress(checked.customer().getAddress());
+        }
         final var offer = checked.offer();
         if (offer == null) {
             return;
