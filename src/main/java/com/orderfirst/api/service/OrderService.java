@@ -221,7 +221,7 @@ public class OrderService {
         if (!isCard) {
             final var token = r.getIbanToken();
             if (token == null || isBlank(token.getUid())) {
-                v.check(true, "ibanToken", "Le mandat SEPA doit être enregistré (POST /sepa-mandates).");
+                v.check(true, "ibanToken", "Enregistrez le mandat SEPA avant de continuer.");
             } else {
                 // Les coordonnées tokenisées de la commande doivent être celles enregistrées par IML.
                 v.check(!iml.token(token.getUid()).map(token::equals).orElse(false), "ibanToken",
@@ -430,11 +430,11 @@ public class OrderService {
         }
         final var sponsor = rhoc.sponsor(r.getOpenMlSponsorMsisdn()).orElse(null);
         if (sponsor == null) {
-            v.check(true, "openMlSponsor", "Sponsor non reconnu par api RHOC.");
+            v.check(true, "openMlSponsor", "Sponsor non reconnu.");
             return;
         }
         final var tokenId = r.getOpenMlSponsor().tokenId();
-        v.check(isBlank(tokenId), "openMlSponsor", "Recherchez le sponsor (api RHOC) avant de continuer.");
+        v.check(isBlank(tokenId), "openMlSponsor", "Recherchez le sponsor avant de continuer.");
         // Le sponsor de la commande est celui de RHOC (N° national, nom, prénom), avec le jeton de la recherche.
         r.setOpenMlSponsor(new Sponsor(sponsor.msisdn(), sponsor.lastName(), sponsor.firstName(), tokenId));
         v.check(!Boolean.TRUE.equals(r.getOpenMlConditionsAccepted()), "openMlConditionsAccepted",
@@ -449,7 +449,7 @@ public class OrderService {
         v.check(r.getSim().getType() == null, "sim.type", "Choisissez le type de SIM.");
         switch (siFinancier.checkIccid(r.getSim().getIccid())) {
             case format -> v.check(true, "sim.iccid", "ICCID invalide : 19 ou 20 chiffres commençant par 89.");
-            case inconnu -> v.check(true, "sim.iccid", "ICCID inconnu du stock boutique (si-financier).");
+            case inconnu -> v.check(true, "sim.iccid", "ICCID inconnu du stock de la boutique.");
             case IccidCheck.ok -> {
             }
         }
