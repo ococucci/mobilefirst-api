@@ -3,6 +3,7 @@ package com.orderfirst.api.service;
 import com.orderfirst.api.domain.Rules;
 import com.orderfirst.api.model.Offer;
 import com.orderfirst.api.model.OfferOption;
+import com.orderfirst.api.model.Segmentation;
 import com.orderfirst.api.port.CataloguePort;
 import com.orderfirst.api.port.EligibleOffersPort;
 import com.orderfirst.api.port.EligibleOptionsPort;
@@ -29,18 +30,21 @@ public class CatalogService {
         this.promos = promos;
     }
 
-    /** Offres vendables sur le territoire de l'adresse du client (toutes si le territoire n'est pas précisé). */
-    public List<Offer> offers(final String territoire) {
-        return catalogue.offers(Rules.isBlank(territoire) ? null : territoire.trim()).stream().map(this::withPromo).toList();
+    /**
+     * Offres vendables sur le territoire de l'adresse du client et pour sa segmentation (GP ou BUSINESS) ; tous les
+     * territoires ou segments si la valeur n'est pas précisée.
+     */
+    public List<Offer> offers(final String territoire, final Segmentation segmentation) {
+        return catalogue.offers(Rules.isBlank(territoire) ? null : territoire.trim(), segmentation).stream().map(this::withPromo).toList();
     }
 
     /**
      * Offres compatibles avec l'offre actuelle d'une ligne (service eligibleOffers), vendables sur le territoire, avec
      * leurs remises, dans l'ordre du catalogue.
      */
-    public List<Offer> eligibleOffers(final String currentOfferId, final String territoire) {
+    public List<Offer> eligibleOffers(final String currentOfferId, final String territoire, final Segmentation segmentation) {
         final var ids = Set.copyOf(eligibleOffers.eligibleOfferIds(currentOfferId));
-        return offers(territoire).stream().filter(o -> ids.contains(o.getId()) && !o.getId().equals(currentOfferId)).toList();
+        return offers(territoire, segmentation).stream().filter(o -> ids.contains(o.getId()) && !o.getId().equals(currentOfferId)).toList();
     }
 
     /**
@@ -58,7 +62,7 @@ public class CatalogService {
 
     /** Offre par identifiant, quel que soit le territoire. */
     public Optional<Offer> offer(final String id) {
-        return catalogue.offers(null).stream().filter(o -> o.getId().equals(id)).findFirst()
+        return catalogue.offers(null, null).stream().filter(o -> o.getId().equals(id)).findFirst()
                 .map(this::withPromo);
     }
 

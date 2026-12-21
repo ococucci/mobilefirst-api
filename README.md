@@ -45,8 +45,8 @@ Les erreurs sortent au format ProblemDetail (RFC 7807) :
 | `GET /customers/{id}/lines/{msisdn}` | Détail d'une ligne (offre, mensualité, type de SIM, options), demandé quand le vendeur choisit la ligne : la liste peut n'en donner qu'un résumé | Party |
 | `GET /customers/{id}/pending-lines` | Lignes avec une commande en cours | api-order |
 | `POST /customers/{id}/lines/{msisdn}/rescoring` | Re-scoring d'une ligne Card avant changement de forfait | api-scoring |
-| `GET /catalog/offers?territoire=` | Forfaits vendables sur le territoire de l'adresse du client (toutes les offres sans `territoire`), avec pour chacun son niveau, ses options (et leurs incompatibilités), ses remises et l'éligibilité Open ML | Catalogue Castor, api-promo advice |
-| `GET /eligibleOffers/{offerId}?territoire=` | Offres compatibles avec l'offre actuelle d'une ligne, proposées pour un changement de forfait (sans l'offre actuelle) | Service eligibleOffers, Castor, api-promo advice |
+| `GET /catalog/offers?territoire=&segmentation=` | Forfaits vendables sur le territoire de l'adresse du client (toutes les offres sans `territoire`), avec pour chacun son niveau, ses options (et leurs incompatibilités), ses remises et l'éligibilité Open ML ; `segmentation` (`GP` ou `BUSINESS`, segmentation du client) : seules les offres de ce segment | Catalogue Castor, api-promo advice |
+| `GET /eligibleOffers/{offerId}?territoire=&segmentation=` | Offres compatibles avec l'offre actuelle d'une ligne, proposées pour un changement de forfait (sans l'offre actuelle), pour la segmentation du client (`GP` ou `BUSINESS`) | Service eligibleOffers, Castor, api-promo advice |
 | `GET /eligibleOptions/{offerId}` | Options proposées en modification d'options pour une ligne de cette offre, telles que renvoyées par le service (libellé, prix, option incluse, incompatibilités, sans services techniques) ; l'offre peut ne plus être au catalogue | Service eligibleOptions |
 | `GET /catalog/sim-reasons` | Liste de référence | — |
 | `GET /catalog/donor-operators` | Opérateurs donneurs pour la portabilité : `id` (code opérateur sur 2 chiffres) et `label` | API PNM (`GET /operator`) |

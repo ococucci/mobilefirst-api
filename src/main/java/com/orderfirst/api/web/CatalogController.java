@@ -2,6 +2,7 @@ package com.orderfirst.api.web;
 
 import com.orderfirst.api.model.Country;
 import com.orderfirst.api.model.Offer;
+import com.orderfirst.api.model.Segmentation;
 import com.orderfirst.api.model.OfferOption;
 import com.orderfirst.api.model.SimReason;
 import com.orderfirst.api.domain.ReferenceData;
@@ -43,8 +44,10 @@ public class CatalogController {
     @GetMapping("/catalog/offers")
     public List<Offer> offers(
             @Parameter(description = "Territoire du catalogue (GUADELOUPE, MARTINIQUE, GUYANE, STMARTIN, STBARTHELEMY) : seules les offres vendables sur ce territoire")
-            @RequestParam(required = false) final String territoire) {
-        return catalog.offers(territoire);
+            @RequestParam(required = false) final String territoire,
+            @Parameter(description = "Segmentation du client : GP (particulier) ou BUSINESS (entreprise)")
+            @RequestParam(required = false) final Segmentation segmentation) {
+        return catalog.offers(territoire, segmentation);
     }
 
     @Operation(summary = "Offres compatibles avec l'offre actuelle d'une ligne, pour un changement de forfait (service eligibleOffers)")
@@ -52,8 +55,10 @@ public class CatalogController {
     public List<Offer> eligibleOffers(
             @PathVariable final String offerId,
             @Parameter(description = "Territoire du catalogue (GUADELOUPE, MARTINIQUE, GUYANE, STMARTIN, STBARTHELEMY)")
-            @RequestParam(required = false) final String territoire) {
-        return catalog.eligibleOffers(offerId, territoire);
+            @RequestParam(required = false) final String territoire,
+            @Parameter(description = "Segmentation du client : GP (particulier) ou BUSINESS (entreprise)")
+            @RequestParam(required = false) final Segmentation segmentation) {
+        return catalog.eligibleOffers(offerId, territoire, segmentation);
     }
 
     @Operation(summary = "Options proposées en modification d'options pour une ligne de cette offre (service eligibleOptions)")

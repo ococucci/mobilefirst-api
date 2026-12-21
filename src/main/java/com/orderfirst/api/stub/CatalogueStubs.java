@@ -4,6 +4,7 @@ import com.orderfirst.api.model.FamilyId;
 import com.orderfirst.api.model.Offer;
 import com.orderfirst.api.model.OfferOption;
 import com.orderfirst.api.model.Promo;
+import com.orderfirst.api.model.Segmentation;
 import com.orderfirst.api.model.Sponsor;
 import com.orderfirst.api.domain.Rules;
 import com.orderfirst.api.port.CataloguePort;
@@ -28,7 +29,7 @@ final class CatalogueStubs {
     static class Castor implements CataloguePort {
         /** Le bouchon renvoie les mêmes offres quel que soit le territoire. */
         @Override
-        public List<Offer> offers(final String territoire) {
+        public List<Offer> offers(final String territoire, final Segmentation segmentation) {
             return StubData.OFFERS;
         }
     }

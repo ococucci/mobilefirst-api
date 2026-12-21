@@ -1,5 +1,7 @@
 package com.orderfirst.api.port;
 
+import com.orderfirst.api.model.Segmentation;
+
 import com.orderfirst.api.model.Offer;
 
 import java.util.List;
@@ -12,6 +14,8 @@ public interface CataloguePort {
      * @param territoire territoire du catalogue, déduit par le front du territoire de l'adresse du client (GUADELOUPE,
      *                   MARTINIQUE, GUYANE, STMARTIN, STBARTHELEMY) pour ne proposer que les offres vendables sur ce territoire ;
      *                   null pour toutes les offres
+     * @param segmentation segmentation du client (GP ou BUSINESS) pour ne proposer que les offres de son segment ;
+     *                     null pour tous les segments
      */
-    List<Offer> offers(String territoire);
+    List<Offer> offers(String territoire, Segmentation segmentation);
 }

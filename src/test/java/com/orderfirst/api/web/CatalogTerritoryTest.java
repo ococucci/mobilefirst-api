@@ -1,5 +1,6 @@
 package com.orderfirst.api.web;
 
+import com.orderfirst.api.model.Segmentation;
 import com.orderfirst.api.port.CataloguePort;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,12 +30,23 @@ class CatalogTerritoryTest {
         mvc.perform(get("/api/v1/catalog/offers").param("territoire", "GUADELOUPE"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").exists());
-        verify(catalogue).offers("GUADELOUPE");
+        verify(catalogue).offers("GUADELOUPE", null);
+    }
+
+    @Test
+    void segmentationIsPassedToTheCatalogue() throws Exception {
+        mvc.perform(get("/api/v1/catalog/offers").param("territoire", "MARTINIQUE").param("segmentation", "BUSINESS"))
+                .andExpect(status().isOk());
+        verify(catalogue).offers("MARTINIQUE", Segmentation.BUSINESS);
+        mvc.perform(get("/api/v1/eligibleOffers/bl-60").param("territoire", "MARTINIQUE").param("segmentation", "GP"))
+                .andExpect(status().isOk());
+        verify(catalogue).offers("MARTINIQUE", Segmentation.GP);
+        mvc.perform(get("/api/v1/catalog/offers").param("segmentation", "AUTRE")).andExpect(status().isBadRequest());
     }
 
     @Test
     void withoutTerritoryAllOffers() throws Exception {
         mvc.perform(get("/api/v1/catalog/offers").param("territoire", " ")).andExpect(status().isOk());
-        verify(catalogue).offers(isNull());
+        verify(catalogue).offers(isNull(), isNull());
     }
 }
