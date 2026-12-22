@@ -10,6 +10,9 @@ import com.orderfirst.api.model.OfferLevel;
 import com.orderfirst.api.model.OfferOption;
 import com.orderfirst.api.model.Promo;
 import com.orderfirst.api.model.Score;
+import com.orderfirst.api.model.Segmentation;
+import com.orderfirst.api.model.Customer;
+import com.orderfirst.api.model.CustomerType;
 import com.orderfirst.api.model.Terminal;
 
 import java.math.BigInteger;
@@ -213,6 +216,35 @@ public final class Rules {
             address.setTerritoire(territoire(address.getCodePostal()));
         }
         return address;
+    }
+
+    /**
+     * Territoire du catalogue (GUADELOUPE, MARTINIQUE, GUYANE, STMARTIN, STBARTHELEMY) d'après le territoire de
+     * l'adresse, comme le front ; GUADELOUPE par défaut.
+     */
+    public static String catalogArea(final String territoire) {
+        final String value = java.text.Normalizer.normalize(territoire == null ? "" : territoire.toUpperCase(Locale.ROOT),
+                java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        if (value.contains("GUYANE")) {
+            return "GUYANE";
+        }
+        if (value.contains("MARTINIQUE")) {
+            return "MARTINIQUE";
+        }
+        if (value.contains("BARTHELEMY")) {
+            return "STBARTHELEMY";
+        }
+        if (value.contains("MARTIN")) {
+            return "STMARTIN";
+        }
+        return "GUADELOUPE";
+    }
+
+    /** Segmentation du client pour le catalogue : BUSINESS pour une entreprise, GP sinon (comme le front). */
+    public static Segmentation segmentation(final Customer customer) {
+        final boolean company = customer != null && (customer.getType() == CustomerType.PRO
+                || customer.getCompany() != null && !isBlank(customer.getCompany().getRaisonSociale()));
+        return company ? Segmentation.BUSINESS : Segmentation.GP;
     }
 
     /** Carte Prépayée : son prix est un tarif unique, réglé en caisse, et non une mensualité. */

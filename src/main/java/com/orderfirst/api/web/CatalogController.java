@@ -63,8 +63,13 @@ public class CatalogController {
 
     @Operation(summary = "Options proposées en modification d'options pour une ligne de cette offre (service eligibleOptions)")
     @GetMapping("/eligibleOptions/{offerId}")
-    public List<OfferOption> eligibleOptions(@PathVariable final String offerId) {
-        return catalog.eligibleOptions(offerId);
+    public List<OfferOption> eligibleOptions(
+            @PathVariable final String offerId,
+            @Parameter(description = "Territoire du catalogue (GUADELOUPE, MARTINIQUE, GUYANE, STMARTIN, STBARTHELEMY)")
+            @RequestParam(required = false) final String territoire,
+            @Parameter(description = "Segmentation du client : GP (particulier) ou BUSINESS (entreprise)")
+            @RequestParam(required = false) final Segmentation segmentation) {
+        return catalog.eligibleOptions(offerId, territoire, segmentation);
     }
 
     @Operation(summary = "Raisons de changement de SIM (frais de 10 € pour perte ou vol)")

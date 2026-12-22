@@ -119,6 +119,16 @@ class RulesTest {
     }
 
     @Test
+    void catalogAreaFromTheAddressTerritory() {
+        assertEquals("GUADELOUPE", Rules.catalogArea("GUADELOUPE"));
+        assertEquals("GUYANE", Rules.catalogArea("GUYANE FRANCAISE"));
+        assertEquals("MARTINIQUE", Rules.catalogArea("Martinique"));
+        assertEquals("STBARTHELEMY", Rules.catalogArea("ST-BARTHÉLEMY"));
+        assertEquals("STMARTIN", Rules.catalogArea("ST-MARTIN"));
+        assertEquals("GUADELOUPE", Rules.catalogArea(null));
+    }
+
+    @Test
     void monthlyDuringTheChosenPromo() {
         assertNull(Rules.monthlyDuringPromo(null, 17.99));
         final var promo = new Promo("p", "−10 € / 6 mois", 10, 6);

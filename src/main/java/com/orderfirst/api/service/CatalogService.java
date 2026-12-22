@@ -51,8 +51,8 @@ public class CatalogService {
      * Options proposées en modification d'options pour une ligne de cette offre : celles du service eligibleOptions, tel
      * quel. L'offre n'a pas à être au catalogue (une ancienne offre peut ne plus y figurer).
      */
-    public List<OfferOption> eligibleOptions(final String offerId) {
-        return eligibleOptions.eligibleOptions(offerId);
+    public List<OfferOption> eligibleOptions(final String offerId, final String territoire, final Segmentation segmentation) {
+        return eligibleOptions.eligibleOptions(offerId, Rules.isBlank(territoire) ? null : territoire.trim(), segmentation);
     }
 
     /** L'offre est proposée en changement de forfait depuis l'offre actuelle. */

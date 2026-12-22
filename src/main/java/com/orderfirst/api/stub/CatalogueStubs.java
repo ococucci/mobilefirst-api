@@ -60,7 +60,7 @@ final class CatalogueStubs {
     @Stub
     static class EligibleOptions implements EligibleOptionsPort {
         @Override
-        public List<OfferOption> eligibleOptions(final String offerId) {
+        public List<OfferOption> eligibleOptions(final String offerId, final String territoire, final Segmentation segmentation) {
             return StubData.OFFERS.stream().filter(o -> o.getId().equals(offerId)).findFirst()
                     .map(o -> o.getOptions().stream().filter(opt -> !"montre".equals(opt.getId())).toList())
                     .orElseGet(() -> StubData.LEGACY_OPTIONS.getOrDefault(offerId, List.of()));

@@ -260,7 +260,7 @@ public class OrderService {
         final var line = modifiableLine(r, customer, v);
         // Options proposées : celles du service eligibleOptions pour l'offre de la ligne, même si elle n'est plus au catalogue.
         // Les options de la ligne absentes de cette liste (services techniques…) ne sont ni affichées ni retirées.
-        final var offer = line == null ? null : lineOffer(line);
+        final var offer = line == null ? null : lineOffer(line, customer);
         v.check(offer != null && offer.getOptions().isEmpty(), "options", "Aucune option n'est proposée pour l'offre de cette ligne.");
         checkOptions(r, offer, v);
         if (offer != null && !v.has("options")) {
@@ -271,11 +271,14 @@ public class OrderService {
     }
 
     /** Offre actuelle de la ligne, avec pour options celles du service eligibleOptions (hors catalogue si besoin). */
-    private Offer lineOffer(final Line line) {
+    private Offer lineOffer(final Line line, final Customer customer) {
         final var offer = new Offer();
         offer.setId(line.getOfferId());
         offer.setLabel(line.getOfferLabel());
-        offer.setOptions(catalog.eligibleOptions(line.getOfferId()));
+        // Territoire de l'adresse du client et segmentation, comme les demande le front.
+        final var address = Rules.withTerritoire(customer.getAddress());
+        offer.setOptions(catalog.eligibleOptions(line.getOfferId(),
+                Rules.catalogArea(address == null ? null : address.getTerritoire()), Rules.segmentation(customer)));
         return offer;
     }
 

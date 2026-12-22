@@ -2,16 +2,19 @@ package com.orderfirst.api.web;
 
 import com.orderfirst.api.model.Segmentation;
 import com.orderfirst.api.port.CataloguePort;
+import com.orderfirst.api.port.EligibleOptionsPort;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -24,6 +27,9 @@ class CatalogTerritoryTest {
 
     @MockitoSpyBean
     private CataloguePort catalogue;
+
+    @MockitoSpyBean
+    private EligibleOptionsPort eligibleOptions;
 
     @Test
     void territoryIsPassedToTheCatalogue() throws Exception {
@@ -42,6 +48,18 @@ class CatalogTerritoryTest {
                 .andExpect(status().isOk());
         verify(catalogue).offers("MARTINIQUE", Segmentation.GP);
         mvc.perform(get("/api/v1/catalog/offers").param("segmentation", "AUTRE")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void eligibleOptionsReceiveTerritoryAndSegmentation() throws Exception {
+        mvc.perform(get("/api/v1/eligibleOptions/bl-60").param("territoire", "GUYANE").param("segmentation", "GP"))
+                .andExpect(status().isOk());
+        verify(eligibleOptions).eligibleOptions("bl-60", "GUYANE", Segmentation.GP);
+        // Modification d'options : le serveur les déduit du client (pro en Guadeloupe).
+        mvc.perform(post("/api/v1/orders").contentType(MediaType.APPLICATION_JSON).content("""
+                {"flow":"options","customerId":"CL-000201","lineMsisdn":"0690400500","options":[{"id":"international"},{"id":"multisim"}],
+                 "cgvAccepted":true,"privacyAccepted":true}"""));
+        verify(eligibleOptions).eligibleOptions("nb-200", "GUADELOUPE", Segmentation.BUSINESS);
     }
 
     @Test
