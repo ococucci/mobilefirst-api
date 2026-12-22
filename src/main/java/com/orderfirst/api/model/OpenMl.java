@@ -14,6 +14,8 @@ public class OpenMl {
     private String label;
     /** Montant mensuel ; null si l'offre n'est pas éligible. */
     private Double monthlyDiscount;
+    /** Identifiant de la remise Open ML dans BSCS ; null si l'offre n'est pas éligible. */
+    private String bscsId;
 
     public OpenMl() {
     }
@@ -49,6 +51,14 @@ public class OpenMl {
         this.label = label;
     }
 
+    public String getBscsId() {
+        return bscsId;
+    }
+
+    public void setBscsId(final String bscsId) {
+        this.bscsId = bscsId;
+    }
+
     public Double getMonthlyDiscount() {
         return monthlyDiscount;
     }
@@ -66,19 +76,26 @@ public class OpenMl {
         return new OpenMl(true, id, label, monthlyDiscount);
     }
 
+    public static OpenMl of(final String id, final String label, final double monthlyDiscount, final String bscsId) {
+        final OpenMl openMl = of(id, label, monthlyDiscount);
+        openMl.setBscsId(bscsId);
+        return openMl;
+    }
+
     @Override
     public boolean equals(final Object o) {
         return this == o || o instanceof final OpenMl that
-                && eligible == that.eligible && Objects.equals(id, that.id) && Objects.equals(label, that.label) && Objects.equals(monthlyDiscount, that.monthlyDiscount);
+                && eligible == that.eligible && Objects.equals(id, that.id) && Objects.equals(label, that.label) && Objects.equals(monthlyDiscount, that.monthlyDiscount)
+                && Objects.equals(bscsId, that.bscsId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(eligible, id, label, monthlyDiscount);
+        return Objects.hash(eligible, id, label, monthlyDiscount, bscsId);
     }
 
     @Override
     public String toString() {
-        return "OpenMl[" + "eligible=" + eligible + ", " + "id=" + id + ", " + "label=" + label + ", " + "monthlyDiscount=" + monthlyDiscount + "]";
+        return "OpenMl[" + "eligible=" + eligible + ", " + "id=" + id + ", " + "label=" + label + ", " + "monthlyDiscount=" + monthlyDiscount + ", " + "bscsId=" + bscsId + "]";
     }
 }

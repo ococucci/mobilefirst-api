@@ -263,6 +263,9 @@ class OrderFirstApiTest {
         assertEquals("303", published().getOrder().getOptions().get(0).getBscsId());
         // Remise choisie (api-promo advice) : bscsId et libellé du catalogue, pas ceux envoyés.
         assertEquals(new ProductRef("promo-10e-6m", "2201", "−10 € / 6 mois"), published().getOrder().getPromo());
+        // Sponsor activé : remise Open ML de l'offre, avec son identifiant BSCS.
+        assertEquals("OPENML_10E", published().getOrder().getOpenMl().getId());
+        assertEquals("2310", published().getOrder().getOpenMl().getBscsId());
         assertEquals("multisim", published().getOrder().getOptions().get(0).getId());
         // Sponsor (nom et prénom selon RHOC) et jeton de la vérification conservés avec la commande.
         assertEquals(new OpenMlApplied("OPENML_10E", "Open ML −10 €/mois", "0690654321", "MARTIN", "JULIEN", token, 10), offer.getOpenMl());
@@ -289,6 +292,7 @@ class OrderFirstApiTest {
                 .andExpect(jsonPath("$[?(@.id == 'nb-200')].options[?(@.id == 'international')].price").value(hasItem(8.0)))
                 .andExpect(jsonPath("$[?(@.id == 'pp-classique')].openMl.eligible").value(hasItem(false)))
                 .andExpect(jsonPath("$[?(@.id == 'bl-60')].openMl.id").value(hasItem("OPENML_10E")))
+                .andExpect(jsonPath("$[?(@.id == 'bl-60')].openMl.bscsId").value(hasItem("2310")))
                 .andExpect(jsonPath("$[?(@.id == 'bl-60')].bscsId").value(hasItem("1092")))
                 .andExpect(jsonPath("$[?(@.id == 'bl-60')].promos[0].bscsId").value(hasItem("2201")))
                 .andExpect(jsonPath("$[?(@.id == 'bl-60')].options[?(@.id == 'multisim')].bscsId").value(hasItem("303")))
@@ -669,10 +673,12 @@ class OrderFirstApiTest {
                 {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550124","offer":{"id":"nb-10"},"openMlSponsor":{"msisdn":"0690654321"}}""";
         send("/api/v1/contracts", order).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("openMlSponsor"));
-        final var withoutOpenMl = order.replace(",\"openMlSponsor\":{\"msisdn\":\"0690654321\"}", "");
+        final var withoutOpenMl = order.replace(",\"openMlSponsor\":{\"msisdn\":\"0690654321\"}", ",\"openMl\":{\"eligible\":true,\"id\":\"faux\"}");
         send("/api/v1/orders", confirmed(withoutOpenMl, contract(withoutOpenMl))).andExpect(status().isCreated());
         // Forfait 10 Go sans remise : pas de promo dans la commande.
         assertNull(published().getOrder().getPromo());
+        // Sans sponsor : pas de remise Open ML, même si le front en envoie une.
+        assertNull(published().getOrder().getOpenMl());
         mvc.perform(get("/api/v1/customers/CL-000101/pending-lines")).andExpect(jsonPath("$").value(hasItem("0690550124")));
     }
 

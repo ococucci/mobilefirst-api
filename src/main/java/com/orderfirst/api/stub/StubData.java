@@ -128,7 +128,8 @@ final class StubData {
 
     /** Remise Open ML décrite comme une promo : code et libellé. */
     private static OpenMl openMl(final int monthlyDiscount) {
-        return OpenMl.of("OPENML_" + monthlyDiscount + "E", "Open ML −" + monthlyDiscount + " €/mois", monthlyDiscount);
+        return OpenMl.of("OPENML_" + monthlyDiscount + "E", "Open ML −" + monthlyDiscount + " €/mois", monthlyDiscount,
+                monthlyDiscount == 5 ? "2305" : "2310");
     }
 
     private static Offer offer(final String id, final FamilyId family, final OfferLevel level, final String label, final String detail,

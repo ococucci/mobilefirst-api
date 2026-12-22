@@ -189,6 +189,9 @@ public class OrderService {
             r.setBillingAddress(checked.customer().getAddress());
         }
         final var offer = checked.offer();
+        // Remise Open ML : celle de l'offre (avec son bscsId), seulement si un sponsor est activé et la remise possible.
+        r.setOpenMl(offer != null && !isBlank(r.getOpenMlSponsorMsisdn()) && Rules.isOpenMlAvailable(offer, checked.line())
+                ? offer.getOpenMl() : null);
         if (offer == null) {
             return;
         }

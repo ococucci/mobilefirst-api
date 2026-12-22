@@ -84,6 +84,9 @@ montant à régler en caisse est recalculé : tarif unique de la Carte Prépayé
 perdue ou volée. À la validation, la SIM sort du stock, le numéro choisi est réservé, la ligne passe en
 « commande en cours » et le message `orange-order-first.mobile.order-validated` est publié.
 
+Si un sponsor Open ML est activé (et la remise possible), le serveur renseigne `openMl` dans la commande : la remise
+Open ML de l'offre telle que dans le catalogue (`id`, `label`, `monthlyDiscount`, `bscsId`) ; `null` sinon.
+
 ### Offres
 
 Chaque offre de `GET /catalog/offers` porte ce qui dépend d'elle :
@@ -92,7 +95,7 @@ Chaque offre de `GET /catalog/offers` porte ce qui dépend d'elle :
 
 - `level` : niveau de l'offre (`nonsub`, `card`, `silver`, `gold`, `elite`, `platine`), qui fixe le tarif
   (niveau de subvention) du terminal vendu avec elle ;
-- `openMl` : éligibilité, code (`id`) et libellé (`label`, affiché sur l'offre comme une promo) et montant de la
+- `openMl` : éligibilité, code (`id`), identifiant BSCS (`bscsId`) et libellé (`label`, affiché sur l'offre comme une promo) et montant de la
   remise Open ML (`monthlyDiscount` : 5 € pour une offre d'entrée de
   gamme, 10 € sinon ; non éligible pour la Carte Prépayée) ;
 - `options` : options proposées avec cette offre, à un prix propre à l'offre ; une option `included` est gratuite
