@@ -35,6 +35,22 @@ public class IbanToken {
     @Schema(example = "01", requiredMode = Schema.RequiredMode.REQUIRED, description = "Clé RIB du jeton")
     private String ribCheckDigits;
 
+    /** Nom de la banque du compte. */
+    @Schema(example = "CREDIT AGRICOLE S A", description = "Nom de la banque du compte")
+    private String bankName;
+
+    /** Nom de l'agence. */
+    @Schema(example = "FRANCE", description = "Nom de l'agence")
+    private String bankBranchName;
+
+    /** Code BIC de la banque. */
+    @Schema(example = "AGRIFRPPXXX", description = "Code BIC de la banque")
+    private String codeBic;
+
+    /** État de l'information bancaire dans IML (TOKENIZED une fois le mandat enregistré). */
+    @Schema(example = "TOKENIZED", description = "État de l'information bancaire dans IML")
+    private String status;
+
     public IbanToken() {
     }
 
@@ -96,23 +112,65 @@ public class IbanToken {
         this.ribCheckDigits = ribCheckDigits;
     }
 
+    public String getBankName() {
+        return bankName;
+    }
+
+    public void setBankName(final String bankName) {
+        this.bankName = bankName;
+    }
+
+    public String getBankBranchName() {
+        return bankBranchName;
+    }
+
+    public void setBankBranchName(final String bankBranchName) {
+        this.bankBranchName = bankBranchName;
+    }
+
+    public String getCodeBic() {
+        return codeBic;
+    }
+
+    public void setCodeBic(final String codeBic) {
+        this.codeBic = codeBic;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(final String status) {
+        this.status = status;
+    }
+
+    /** Même information bancaire tokenisée : identifiant et éléments du jeton (banque, BIC et état non comparés). */
+    public boolean sameToken(final IbanToken other) {
+        return other != null && Objects.equals(uid, other.uid) && Objects.equals(codeIban, other.codeIban)
+                && Objects.equals(bankIdentifier, other.bankIdentifier) && Objects.equals(bankBranchIdentifier, other.bankBranchIdentifier)
+                && Objects.equals(accountNumber, other.accountNumber) && Objects.equals(ribCheckDigits, other.ribCheckDigits);
+    }
+
     @Override
     public boolean equals(final Object o) {
         return this == o || o instanceof final IbanToken that
                 && Objects.equals(uid, that.uid) && Objects.equals(codeIban, that.codeIban)
                 && Objects.equals(bankIdentifier, that.bankIdentifier) && Objects.equals(bankBranchIdentifier, that.bankBranchIdentifier)
-                && Objects.equals(accountNumber, that.accountNumber) && Objects.equals(ribCheckDigits, that.ribCheckDigits);
+                && Objects.equals(accountNumber, that.accountNumber) && Objects.equals(ribCheckDigits, that.ribCheckDigits)
+                && Objects.equals(bankName, that.bankName) && Objects.equals(bankBranchName, that.bankBranchName)
+                && Objects.equals(codeBic, that.codeBic) && Objects.equals(status, that.status);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(uid, codeIban, bankIdentifier, bankBranchIdentifier, accountNumber, ribCheckDigits);
+        return Objects.hash(uid, codeIban, bankIdentifier, bankBranchIdentifier, accountNumber, ribCheckDigits, bankName, bankBranchName, codeBic, status);
     }
 
     @Override
     public String toString() {
         return "IbanToken[uid=" + uid + ", codeIban=" + codeIban + ", bankIdentifier=" + bankIdentifier
                 + ", bankBranchIdentifier=" + bankBranchIdentifier + ", accountNumber=" + accountNumber
-                + ", ribCheckDigits=" + ribCheckDigits + "]";
+                + ", ribCheckDigits=" + ribCheckDigits + ", bankName=" + bankName + ", bankBranchName=" + bankBranchName
+                + ", codeBic=" + codeBic + ", status=" + status + "]";
     }
 }

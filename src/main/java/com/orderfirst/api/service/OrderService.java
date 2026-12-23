@@ -226,9 +226,16 @@ public class OrderService {
             if (token == null || isBlank(token.getUid())) {
                 v.check(true, "ibanToken", "Enregistrez le mandat SEPA avant de continuer.");
             } else {
-                // Les coordonnées tokenisées de la commande doivent être celles enregistrées par IML.
-                v.check(!iml.token(token.getUid()).map(token::equals).orElse(false), "ibanToken",
-                        "Les coordonnées bancaires ne correspondent pas au mandat SEPA : enregistrez à nouveau le mandat.");
+                // Le jeton de la commande doit être celui enregistré par IML, et le mandat enregistré (TOKENIZED).
+                final var stored = iml.token(token.getUid()).orElse(null);
+                if (stored == null || !stored.sameToken(token)) {
+                    v.check(true, "ibanToken", "Les coordonnées bancaires ne correspondent pas au mandat SEPA : enregistrez à nouveau le mandat.");
+                } else if (stored.getStatus() != null && !"TOKENIZED".equals(stored.getStatus())) {
+                    v.check(true, "ibanToken", "Le mandat SEPA n'est pas enregistré : enregistrez-le à nouveau.");
+                } else {
+                    // Banque, agence, BIC et état tels qu'IML les connaît (ceux envoyés par le front ne font pas foi).
+                    r.setIbanToken(stored);
+                }
             }
         }
         final var msisdn = r.getNumber() == null ? "" : Rules.digits(

@@ -87,8 +87,21 @@ final class HardwareStubs {
             for (int i = 0; i < 7; i++) {
                 masked.append(LETTERS.charAt(random.nextInt(LETTERS.length())));
             }
-            return new IbanToken(uid, iban.substring(0, 4), bban.substring(0, 5), bban.substring(5, 10),
+            final var token = new IbanToken(uid, iban.substring(0, 4), bban.substring(0, 5), bban.substring(5, 10),
                     masked + account.substring(7), bban.substring(21, 23));
+            // Banque, agence et BIC d'après le code banque (quelques banques connues du bouchon).
+            final String[] bank = switch (token.getBankIdentifier()) {
+                case "30006" -> new String[] {"CREDIT AGRICOLE S A", "FRANCE", "AGRIFRPPXXX"};
+                case "30004" -> new String[] {"BNP PARIBAS", "FRANCE", "BNPAFRPPXXX"};
+                case "20041" -> new String[] {"LA BANQUE POSTALE", "FRANCE", "PSSTFRPPXXX"};
+                case "10107" -> new String[] {"BRED BANQUE POPULAIRE", "ANTILLES GUYANE", "BREDFRPPXXX"};
+                default -> new String[] {"BANQUE " + token.getBankIdentifier(), null, null};
+            };
+            token.setBankName(bank[0]);
+            token.setBankBranchName(bank[1]);
+            token.setCodeBic(bank[2]);
+            token.setStatus("TOKENIZED");
+            return token;
         }
     }
 }

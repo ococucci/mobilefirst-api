@@ -539,11 +539,21 @@ class OrderFirstApiTest {
         send("/api/v1/contracts", order.formatted(MARIE, ADDRESS, "\"ibanToken\":null"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("ibanToken"));
-        // La commande créée porte l'information bancaire tokenisée.
-        final var created = order.formatted(MARIE, ADDRESS, fields);
+        // Le mandat renvoie aussi la banque, l'agence, le BIC et l'état.
+        assertTrue(fields.contains("\"bankName\":\"CREDIT AGRICOLE S A\""));
+        assertTrue(fields.contains("\"codeBic\":\"AGRIFRPPXXX\""));
+        assertTrue(fields.contains("\"status\":\"TOKENIZED\""));
+        // La commande créée porte l'information bancaire tokenisée, avec la banque telle qu'IML la connaît
+        // (une banque falsifiée par le front est remplacée).
+        final var created = order.formatted(MARIE, ADDRESS, fields.replace("CREDIT AGRICOLE S A", "BANQUE FALSIFIEE"));
         send("/api/v1/orders", confirmed(created, contract(created))).andExpect(status().isCreated());
-        assertEquals("FR76", published().getOrder().getIbanToken().getCodeIban());
-        assertEquals("30006", published().getOrder().getIbanToken().getBankIdentifier());
+        final var token = published().getOrder().getIbanToken();
+        assertEquals("FR76", token.getCodeIban());
+        assertEquals("30006", token.getBankIdentifier());
+        assertEquals("CREDIT AGRICOLE S A", token.getBankName());
+        assertEquals("FRANCE", token.getBankBranchName());
+        assertEquals("AGRIFRPPXXX", token.getCodeBic());
+        assertEquals("TOKENIZED", token.getStatus());
     }
 
     @Test

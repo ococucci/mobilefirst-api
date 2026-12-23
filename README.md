@@ -57,7 +57,7 @@ Les erreurs sortent au format ProblemDetail (RFC 7807) :
 | `GET /hardware/terminals` | Modèles de terminaux : marque, modèle, prix par niveau d'offre (absent si le terminal n'est pas proposé avec cette gamme), couleurs | Enabler si-financier |
 | `POST /hardware/iccid-checks` | Contrôle de l'ICCID (`ok`, `format`, `inconnu`) | Enabler si-financier |
 | `POST /hardware/sim-scans` | Lecture simulée du code-barres d'une SIM | Enabler si-financier |
-| `POST /sepa-mandates` | Contrôle et stockage du mandat SEPA (signé hors outil) : renvoie l'information bancaire tokenisée (`uid`, `codeIban`, `bankIdentifier`, `bankBranchIdentifier`, `accountNumber`, `ribCheckDigits`) | api IML |
+| `POST /sepa-mandates` | Contrôle et stockage du mandat SEPA (signé hors outil) : renvoie l'information bancaire tokenisée (`uid`, `codeIban`, `bankIdentifier`, `bankBranchIdentifier`, `accountNumber`, `ribCheckDigits`), avec la banque (`bankName`, `bankBranchName`, `codeBic`) et l'état (`status`, TOKENIZED) ; à la commande, seuls l'identifiant et le jeton sont contrôlés, la banque est reprise d'IML | api IML |
 | `GET /addresses?q=` | Complétion d'adresse | Api-ORAS |
 | `POST /contracts` | Génère le contrat de la commande et le stocke (sauf modification d'options) | api EPC, Api-document |
 | `GET /contracts/{documentId}` | Téléchargement du contrat (PDF), 204 si inconnu | Api-document |
