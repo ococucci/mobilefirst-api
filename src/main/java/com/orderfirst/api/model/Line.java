@@ -21,6 +21,8 @@ public class Line {
     private String contractId;
     /** Numéro (ICCID) de la carte SIM actuelle de la ligne. */
     private String iccid;
+    /** Valeurs actuelles des paramètres des options de la ligne : identifiant d'option → (paramètre → valeur). */
+    private java.util.Map<String, java.util.Map<String, String>> optionParameters = java.util.Map.of();
 
     public Line() {
     }
@@ -116,16 +118,25 @@ public class Line {
         this.iccid = iccid;
     }
 
+    public java.util.Map<String, java.util.Map<String, String>> getOptionParameters() {
+        return optionParameters;
+    }
+
+    public void setOptionParameters(final java.util.Map<String, java.util.Map<String, String>> optionParameters) {
+        this.optionParameters = optionParameters == null ? java.util.Map.of() : optionParameters;
+    }
+
     @Override
     public boolean equals(final Object o) {
         return this == o || o instanceof final Line that
                 && Objects.equals(msisdn, that.msisdn) && Objects.equals(offerId, that.offerId) && Objects.equals(offerLabel, that.offerLabel) && Objects.equals(monthlyPrice, that.monthlyPrice) && card == that.card && Objects.equals(simType, that.simType) && Objects.equals(options, that.options)
-                && Objects.equals(contractId, that.contractId) && Objects.equals(iccid, that.iccid);
+                && Objects.equals(contractId, that.contractId) && Objects.equals(iccid, that.iccid)
+                && Objects.equals(optionParameters, that.optionParameters);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(msisdn, offerId, offerLabel, monthlyPrice, card, simType, options, contractId, iccid);
+        return Objects.hash(msisdn, offerId, offerLabel, monthlyPrice, card, simType, options, contractId, iccid, optionParameters);
     }
 
     @Override

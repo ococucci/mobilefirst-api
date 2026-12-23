@@ -101,6 +101,12 @@ Chaque offre de `GET /catalog/offers` porte ce qui dépend d'elle :
 - `options` : options proposées avec cette offre, à un prix propre à l'offre ; une option `included` est gratuite
   et toujours active ; `incompatibleOptions` liste les identifiants des options qui ne peuvent pas être actives en
   même temps qu'elle (l'incompatibilité vaut dans les deux sens, même déclarée d'un seul côté) ;
+  ; une option peut porter des `parameters` (`id`, `description`, `value` par défaut, `possibleValues` : identifiant →
+  libellé, vide pour une saisie libre). Dans la commande, chaque option envoie les valeurs de ses paramètres
+  (`parameters: [{ "id", "value" }]`, l'identifiant pour une liste) ; une valeur non envoyée reprend celle de la ligne
+  (`Line.optionParameters`), sinon la valeur par défaut. Le serveur refuse une valeur vide ou non proposée et renvoie
+  les valeurs retenues ; en modification d'options, une option gardée dont un paramètre change va dans
+  `changeService.modify`
 - `promos` : remises api-promo advice proposées avec l'offre (`id`, `bscsId`, `label`, `monthlyDiscount`,
   `durationMonths`), dans l'ordre du service, liste vide si l'offre n'en a pas. Une seule est appliquée (les remises
   ne se cumulent pas) : celle choisie dans la commande (`promo`), la première par défaut.

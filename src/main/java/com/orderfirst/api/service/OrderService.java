@@ -5,6 +5,9 @@ import com.orderfirst.api.model.OfferOption;
 import com.orderfirst.api.model.OfferSnapshot;
 import com.orderfirst.api.model.OpenMlApplied;
 import com.orderfirst.api.model.ChangeServiceDto;
+import java.util.ArrayList;
+import com.orderfirst.api.model.ParameterValue;
+import com.orderfirst.api.model.ChangeServiceOption;
 import com.orderfirst.api.model.OptionsChange;
 import com.orderfirst.api.model.CreatedOrder;
 import com.orderfirst.api.model.Customer;
@@ -107,8 +110,16 @@ public class OrderService {
         final var offer = request.getFlow() == Flow.acquisition || request.getFlow() == Flow.forfait ? snapshot(request, checked) : null;
         final var optionsChange = request.getFlow() == Flow.options ? optionsChange(request, checked) : null;
         if (optionsChange != null) {
-            // Ajouts et retraits tels que calculés par le serveur (ceux préparés par le front ne font pas foi).
-            request.setChangeService(ChangeServiceDto.of(optionsChange));
+            // Ajouts, retraits et modifications de paramètres tels que calculés par le serveur (ceux préparés par le
+            // front ne font pas foi) ; les options ajoutées portent les valeurs de leurs paramètres.
+            final var add = optionsChange.getAdded().stream().map(option -> {
+                final var added = ChangeServiceOption.of(option);
+                added.setParameters(option.getParameters().isEmpty() ? null : request.getOptions().stream()
+                        .filter(ref -> option.getId().equals(ref.getId())).findFirst().map(ProductRef::getParameters).orElse(null));
+                return added;
+            }).toList();
+            final var remove = optionsChange.getRemoved().stream().map(ChangeServiceOption::of).toList();
+            request.setChangeService(new ChangeServiceDto(add, remove, modifiedOptions(request, checked.offer(), checked.line())));
         }
         final var created = orders.create(checked.msisdn(), payload(request, checked, offer, optionsChange));
         if (request.getFlow() == Flow.acquisition && request.getNumber().getMode() == NumberMode.nouveau) {
@@ -201,8 +212,12 @@ public class OrderService {
         // Remise api-promo advice choisie (pas Open ML), telle que dans le catalogue ; null si l'offre n'en a pas.
         r.setPromo(checked.promo() == null ? null : ProductRef.of(checked.promo()));
         if (r.getOptions() != null) {
-            r.setOptions(r.getOptionsOrEmpty().stream()
-                    .map(id -> offer.option(id).map(ProductRef::of).orElse(new ProductRef(id, null, null))).toList());
+            // Options telles que dans le catalogue, avec les valeurs retenues de leurs paramètres.
+            r.setOptions(r.getOptions().stream().map(sent -> offer.option(sent.getId()).map(option -> {
+                final var ref = ProductRef.of(option);
+                ref.setParameters(parameterValues(option, sent, checked.line()));
+                return ref;
+            }).orElse(new ProductRef(sent.getId(), null, null))).toList());
         }
     }
 
@@ -215,7 +230,7 @@ public class OrderService {
                 .country("holder.nationalite", r.getHolder() == null ? null : r.getHolder().getNationalite(), countries::exists);
         number(r.getNumber(), r.getBillingAddress(), v);
         final var offer = offer(r.getOfferId(), customer.getScore(), v);
-        checkOptions(r, offer, v);
+        checkOptions(r, offer, null, v);
         final var promo = selectedPromo(r, offer, v);
         openMl(r, offer, null, v);
         checkSim(r, v);
@@ -256,7 +271,7 @@ public class OrderService {
         v.check(offer != null && line != null && offer.getId().equals(line.getOfferId()), "offer", "Choisissez une offre différente de l'offre actuelle.");
         v.check(offer != null && line != null && !offer.getId().equals(line.getOfferId()) && !catalog.isEligible(line.getOfferId(), offer.getId()),
                 "offer", "Cette offre n'est pas proposée depuis l'offre actuelle de la ligne.");
-        checkOptions(r, offer, v);
+        checkOptions(r, offer, line, v);
         final var promo = selectedPromo(r, offer, v);
         openMl(r, offer, line, v);
         // Passage à une Carte Prépayée : son tarif unique est à régler en caisse.
@@ -269,10 +284,10 @@ public class OrderService {
         // Les options de la ligne absentes de cette liste (services techniques…) ne sont ni affichées ni retirées.
         final var offer = line == null ? null : lineOffer(line, customer);
         v.check(offer != null && offer.getOptions().isEmpty(), "options", "Aucune option n'est proposée pour l'offre de cette ligne.");
-        checkOptions(r, offer, v);
+        checkOptions(r, offer, line, v);
         if (offer != null && !v.has("options")) {
-            v.check(Objects.equals(paidOptions(offer, line.getOptions()), paidOptions(offer, r.getOptionsOrEmpty())), "options",
-                    "Ajoutez ou retirez au moins une option.");
+            v.check(Objects.equals(paidOptions(offer, line.getOptions()), paidOptions(offer, r.getOptionsOrEmpty()))
+                    && modifiedOptions(r, offer, line).isEmpty(), "options", "Ajoutez, retirez ou modifiez au moins une option.");
         }
         return new Checked(line == null ? "" : line.getMsisdn(), 0, customer, offer, null, line, null);
     }
@@ -395,7 +410,7 @@ public class OrderService {
         return promo;
     }
 
-    private void checkOptions(final OrderRequest r, final Offer offer, final Validation v) {
+    private void checkOptions(final OrderRequest r, final Offer offer, final Line line, final Validation v) {
         if (offer == null) {
             return;
         }
@@ -406,6 +421,53 @@ public class OrderService {
             final var pair = Rules.incompatiblePair(offer, r.getOptionsOrEmpty());
             v.check(pair != null, "options", pair == null ? "" : "Options incompatibles : " + pair.get(0).getLabel() + " et " + pair.get(1).getLabel() + ".");
         }
+        // Paramètres des options choisies : chacun renseigné (valeur envoyée, de la ligne ou par défaut) et proposé.
+        if (!v.has("options")) {
+            for (final ProductRef ref : r.getOptions() == null ? List.<ProductRef>of() : r.getOptions()) {
+                final var option = offer.option(ref.getId()).orElseThrow();
+                final var error = Rules.optionParameterError(option, ref.getParameters(),
+                        Rules.optionParameterValues(option, ref.getParameters(), lineValues(line, option.getId())));
+                v.check(error != null, "options", error);
+                if (error != null) {
+                    break;
+                }
+            }
+        }
+    }
+
+    /** Valeurs actuelles des paramètres de cette option sur la ligne ; null sans ligne. */
+    private static Map<String, String> lineValues(final Line line, final String optionId) {
+        return line == null || line.getOptionParameters() == null ? null : line.getOptionParameters().get(optionId);
+    }
+
+    /** Valeurs retenues des paramètres d'une option choisie, au format de la commande ; null si elle n'en a pas. */
+    private static List<ParameterValue> parameterValues(final OfferOption option, final ProductRef ref, final Line line) {
+        if (option.getParameters().isEmpty()) {
+            return null;
+        }
+        return Rules.optionParameterValues(option, ref == null ? null : ref.getParameters(), lineValues(line, option.getId()))
+                .entrySet().stream().map(e -> new ParameterValue(e.getKey(), e.getValue())).toList();
+    }
+
+    /** Options gardées dont au moins un paramètre change par rapport à la ligne (ChangeServiceDto.modify). */
+    private static List<ChangeServiceOption> modifiedOptions(final OrderRequest r, final Offer offer, final Line line) {
+        final var current = line.getOptions() == null ? List.<String>of() : line.getOptions();
+        final var modified = new ArrayList<ChangeServiceOption>();
+        for (final ProductRef ref : r.getOptions() == null ? List.<ProductRef>of() : r.getOptions()) {
+            final var option = offer.option(ref.getId()).orElse(null);
+            if (option == null || option.getParameters().isEmpty() || !current.contains(option.getId())) {
+                continue;
+            }
+            final var wanted = Rules.optionParameterValues(option, ref.getParameters(), lineValues(line, option.getId()));
+            final var before = lineValues(line, option.getId());
+            // Sans valeur enregistrée sur la ligne, la référence est la valeur par défaut du catalogue.
+            if (!wanted.equals(Rules.optionParameterValues(option, null, before))) {
+                final var changed = ChangeServiceOption.of(option);
+                changed.setParameters(parameterValues(option, ref, line));
+                modified.add(changed);
+            }
+        }
+        return modified;
     }
 
     /** Terminal choisi (modèle, couleur, IMEI), au prix du niveau de l'offre ; null sans terminal ou s'il est invalide. */

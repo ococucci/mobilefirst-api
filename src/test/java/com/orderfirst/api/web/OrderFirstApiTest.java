@@ -6,6 +6,7 @@ import com.orderfirst.api.model.OpenMlApplied;
 import com.orderfirst.api.model.OrderValidated;
 import com.orderfirst.api.model.ChangeServiceDto;
 import com.orderfirst.api.model.ChangeServiceOption;
+import com.orderfirst.api.model.ParameterValue;
 import com.orderfirst.api.model.ProductRef;
 import com.orderfirst.api.model.Sponsor;
 import com.orderfirst.api.port.OrderEventPublisher;
@@ -494,6 +495,49 @@ class OrderFirstApiTest {
     }
 
     @Test
+    void optionParametersAreFilledAndChecked() throws Exception {
+        // Catalogue : Multi-SIM avec une liste (1 carte par défaut), montre avec une saisie libre.
+        mvc.perform(get("/api/v1/catalog/offers"))
+                .andExpect(jsonPath("$[?(@.id == 'bl-60')].options[?(@.id == 'multisim')].parameters[0].possibleValues.VF_2").value(hasItem("2 cartes")))
+                .andExpect(jsonPath("$[?(@.id == 'bl-60')].options[?(@.id == 'montre')].parameters[0].description").value(hasItem("N° de série de la montre")));
+        final var order = """
+                {"flow":"forfait","customerId":"CL-000101","lineMsisdn":"0690550123","offer":{"id":"bl-60"},"options":[%s]}""";
+        // Paramètre libre non renseigné : refusé ; valeur hors liste : refusée ; renseignés : acceptés.
+        send("/api/v1/contracts", order.formatted("{\"id\":\"montre\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].message").value("Renseignez « N° de série de la montre » pour l'option eSIM montre connectée."));
+        send("/api/v1/contracts", order.formatted("{\"id\":\"multisim\",\"parameters\":[{\"id\":\"FUOP_NbCartes\",\"value\":\"VF_9\"}]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].message").value("Valeur non proposée pour « Nombre de cartes SIM » (option Multi-SIM)."));
+        send("/api/v1/contracts", order.formatted("{\"id\":\"montre\",\"parameters\":[{\"id\":\"FUOP_SerieMontre\",\"value\":\"SN-123\"}]}"))
+                .andExpect(status().isCreated());
+        // Valeur par défaut gardée telle quelle : Multi-SIM sans paramètre envoyé.
+        send("/api/v1/contracts", order.formatted("{\"id\":\"multisim\"}")).andExpect(status().isCreated());
+    }
+
+    @Test
+    void changingAnOptionParameterIsAModification() throws Exception {
+        // Ligne avec Multi-SIM à 2 cartes : sans changement, refusé ; passage à 1 carte : une modification (modify).
+        final var order = """
+                {"flow":"options","customerId":"CL-000201","lineMsisdn":"0690400503","options":[{"id":"securite"},%s],
+                 "cgvAccepted":true,"privacyAccepted":true}""";
+        send("/api/v1/orders", order.formatted("{\"id\":\"multisim\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].message").value("Ajoutez, retirez ou modifiez au moins une option."));
+        send("/api/v1/orders", order.formatted("{\"id\":\"multisim\",\"parameters\":[{\"id\":\"FUOP_NbCartes\",\"value\":\"VF_1\"}]}"))
+                .andExpect(status().isCreated());
+        final var change = published().getOrder().getChangeService();
+        assertTrue(change.getAdd().isEmpty());
+        assertTrue(change.getRemove().isEmpty());
+        assertEquals(1, change.getModify().size());
+        assertEquals("multisim", change.getModify().get(0).getId());
+        assertEquals(List.of(new ParameterValue("FUOP_NbCartes", "VF_1")), change.getModify().get(0).getParameters());
+        // La commande porte les valeurs retenues des paramètres de chaque option.
+        assertEquals(List.of(new ParameterValue("FUOP_NbCartes", "VF_1")),
+                published().getOrder().getOptions().stream().filter(o -> o.getId().equals("multisim")).findFirst().orElseThrow().getParameters());
+    }
+
+    @Test
     void includedOptionIsNeitherAddedNorRemoved() throws Exception {
         // Ligne pro en Forfait 200 Go : Europe incluse, Appels internationaux à 8 € déjà actifs.
         final var unchanged = """
@@ -697,7 +741,7 @@ class OrderFirstApiTest {
         final var unchanged = """
                 {"flow":"options","customerId":"CL-000101","lineMsisdn":"0690123456","options":[{"id":"multisim"},{"id":"europe"}],"cgvAccepted":true,"privacyAccepted":true}""";
         send("/api/v1/orders", unchanged).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].message").value("Ajoutez ou retirez au moins une option."));
+                .andExpect(jsonPath("$.errors[0].message").value("Ajoutez, retirez ou modifiez au moins une option."));
         send("/api/v1/contracts", unchanged).andExpect(status().isUnprocessableContent());
         send("/api/v1/orders", unchanged.replace("{\"id\":\"multisim\"},{\"id\":\"europe\"}", "{\"id\":\"europe\"},{\"id\":\"securite\"}"))
                 .andExpect(status().isCreated())

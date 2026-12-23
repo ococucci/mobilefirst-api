@@ -12,6 +12,7 @@ import com.orderfirst.api.model.Line;
 import com.orderfirst.api.model.Offer;
 import com.orderfirst.api.model.OfferLevel;
 import com.orderfirst.api.model.OfferOption;
+import com.orderfirst.api.model.OptionParameter;
 import com.orderfirst.api.model.OpenMl;
 import com.orderfirst.api.model.PieceType;
 import com.orderfirst.api.model.Promo;
@@ -67,8 +68,26 @@ final class StubData {
                                 new Line("0690400500", "nb-200", "Forfait 200 Go 5G", 34.99, false, SimType.physique, List.of("international"), "2199207", "8933010000000000167"),
                                 new Line("0690400501", "nb-10", "Forfait 10 Go", 9.99, false, SimType.esim, List.of(), "2199208", "8933010000000000175"),
                                 // Ancienne offre retirée du catalogue ; la ligne porte aussi des services techniques.
+                                // Multi-SIM active avec 2 cartes (paramètre renseigné sur la ligne).
+                                lineWithParameters(new Line("0690400503", "nb-100", "Forfait 100 Go", 24.99, false, SimType.physique,
+                                        List.of("multisim", "securite"), "2199210", "8933010000000000191"),
+                                        Map.of("multisim", Map.of("FUOP_NbCartes", "VF_2"))),
                                 new Line("0690400502", LEGACY_OFFER, "Forfait Pro 50 Go (ancienne offre)", 27.99, false, SimType.physique,
                                         List.of("tv-gratuite", "multisim", "service-voix", "messagerie-vocale", "engagement-initial"), "2199209", "8933010000000000183"))));
+    }
+
+    /** Valeurs possibles dans l'ordre donné (identifiant, libellé, identifiant, libellé…). */
+    private static Map<String, String> ordered(final String... idsAndLabels) {
+        final var values = new java.util.LinkedHashMap<String, String>();
+        for (int i = 0; i < idsAndLabels.length; i += 2) {
+            values.put(idsAndLabels[i], idsAndLabels[i + 1]);
+        }
+        return values;
+    }
+
+    private static Line lineWithParameters(final Line line, final Map<String, Map<String, String>> parameters) {
+        line.setOptionParameters(parameters);
+        return line;
     }
 
     /** Lignes ayant une commande en cours (information portée par api-order). */
@@ -98,6 +117,7 @@ final class StubData {
         };
         final var option = new OfferOption(id, label, price, false, INCOMPATIBLE.getOrDefault(id, List.of()));
         option.setBscsId(OPTION_BSCS_IDS.get(id));
+        option.setParameters(PARAMETERS.getOrDefault(id, List.of()));
         return option;
     }
 
@@ -107,6 +127,15 @@ final class StubData {
         option.setBscsId(o.getBscsId());
         return option;
     }
+
+    /**
+     * Paramètres des options : nombre de cartes de la Multi-SIM (liste, 1 carte par défaut) et numéro de série de la
+     * montre (saisie libre, à renseigner).
+     */
+    private static final Map<String, List<OptionParameter>> PARAMETERS = Map.of(
+            "multisim", List.of(new OptionParameter("FUOP_NbCartes", "Nombre de cartes SIM", "VF_1",
+                    ordered("VF_1", "1 carte", "VF_2", "2 cartes"))),
+            "montre", List.of(new OptionParameter("FUOP_SerieMontre", "N° de série de la montre", null, Map.of())));
 
     /** Identifiants BSCS des offres et des options (bouchon). */
     private static final Map<String, String> OFFER_BSCS_IDS = Map.of(

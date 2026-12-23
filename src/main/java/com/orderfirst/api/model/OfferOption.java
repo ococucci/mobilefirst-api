@@ -19,6 +19,8 @@ public class OfferOption {
      * n'est déclarée que sur l'une des deux options.
      */
     private List<String> incompatibleOptions = List.of();
+    /** Paramètres à renseigner quand l'option est choisie ; vide si elle n'en a pas. */
+    private List<OptionParameter> parameters = List.of();
 
     public OfferOption() {
     }
@@ -86,6 +88,19 @@ public class OfferOption {
     /** Les deux options s'excluent : l'incompatibilité déclarée sur l'une vaut pour l'autre. */
     public boolean isIncompatibleWith(final OfferOption other) {
         return !id.equals(other.id) && (incompatibleOptions.contains(other.id) || other.incompatibleOptions.contains(id));
+    }
+
+    public List<OptionParameter> getParameters() {
+        return parameters;
+    }
+
+    public void setParameters(final List<OptionParameter> parameters) {
+        this.parameters = parameters == null ? List.of() : List.copyOf(parameters);
+    }
+
+    /** Paramètre de l'option. */
+    public java.util.Optional<OptionParameter> parameter(final String parameterId) {
+        return parameters.stream().filter(p -> p.getId().equals(parameterId)).findFirst();
     }
 
     @Override

@@ -8,6 +8,8 @@ import com.orderfirst.api.model.Line;
 import com.orderfirst.api.model.Offer;
 import com.orderfirst.api.model.OfferLevel;
 import com.orderfirst.api.model.OfferOption;
+import com.orderfirst.api.model.OptionParameter;
+import com.orderfirst.api.model.ParameterValue;
 import com.orderfirst.api.model.Promo;
 import com.orderfirst.api.model.Score;
 import com.orderfirst.api.model.Segmentation;
@@ -16,7 +18,9 @@ import com.orderfirst.api.model.CustomerType;
 import com.orderfirst.api.model.Terminal;
 
 import java.math.BigInteger;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -249,6 +253,39 @@ public final class Rules {
         final boolean company = customer != null && (customer.getType() == CustomerType.PRO
                 || customer.getCompany() != null && !isBlank(customer.getCompany().getRaisonSociale()));
         return company ? Segmentation.BUSINESS : Segmentation.GP;
+    }
+
+    /**
+     * Valeurs retenues des paramètres d'une option, dans l'ordre du catalogue : celle envoyée, sinon celle de la ligne,
+     * sinon la valeur par défaut du catalogue ; null si aucune.
+     */
+    public static Map<String, String> optionParameterValues(final OfferOption option, final List<ParameterValue> sent,
+                                                            final Map<String, String> lineValues) {
+        final Map<String, String> values = new LinkedHashMap<>();
+        for (final OptionParameter p : option.getParameters()) {
+            final String fromRequest = sent == null ? null
+                    : sent.stream().filter(v -> p.getId().equals(v.id())).map(ParameterValue::value).findFirst().orElse(null);
+            final String fromLine = lineValues == null ? null : lineValues.get(p.getId());
+            values.put(p.getId(), !isBlank(fromRequest) ? fromRequest.trim() : !isBlank(fromLine) ? fromLine : p.getValue());
+        }
+        return values;
+    }
+
+    /** Erreur sur les paramètres d'une option (paramètre inconnu, valeur vide ou non proposée) ; null s'ils sont valides. */
+    public static String optionParameterError(final OfferOption option, final List<ParameterValue> sent, final Map<String, String> values) {
+        if (sent != null && sent.stream().anyMatch(v -> v == null || option.parameter(v.id()).isEmpty())) {
+            return "Paramètre inconnu pour l'option " + option.getLabel() + ".";
+        }
+        for (final OptionParameter p : option.getParameters()) {
+            final String value = values.get(p.getId());
+            if (isBlank(value)) {
+                return "Renseignez « " + p.getDescription() + " » pour l'option " + option.getLabel() + ".";
+            }
+            if (!p.getPossibleValues().isEmpty() && !p.getPossibleValues().containsKey(value)) {
+                return "Valeur non proposée pour « " + p.getDescription() + " » (option " + option.getLabel() + ").";
+            }
+        }
+        return null;
     }
 
     /** Carte Prépayée : son prix est un tarif unique, réglé en caisse, et non une mensualité. */
