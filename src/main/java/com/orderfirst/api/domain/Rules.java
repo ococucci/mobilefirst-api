@@ -66,15 +66,19 @@ public final class Rules {
     }
 
     /**
-     * Mobile de contact : format national (0690 12 34 56) ou international (590690123456, +590 690 12 34 56,
-     * 0033 6 12 34 56 78), pour un mobile 06 ou 07.
+     * Numéro de contact : 12 chiffres commençant par 59 (590590123456, +590 690 12 34 56), ou un mobile 06/07 au
+     * format national (0690 12 34 56) ou international (0033 6 12 34 56 78).
      */
     public static boolean isValidContactMobile(final String value) {
         if (value == null) {
             return false;
         }
         final var v = value.trim().replaceFirst("^00", "+");
-        return v.matches("^\\+?[\\d\\s.]+$") && MSISDN.matcher(nationalNumber(v)).matches();
+        if (!v.matches("^\\+?[\\d\\s.]+$")) {
+            return false;
+        }
+        // 12 chiffres commençant par 59 (Antilles-Guyane, mobile ou fixe), ou un mobile 06/07 (national ou international).
+        return digits(v).matches("^59\\d{10}$") || MSISDN.matcher(nationalNumber(v)).matches();
     }
 
     public static boolean isValidRio(final String value) {

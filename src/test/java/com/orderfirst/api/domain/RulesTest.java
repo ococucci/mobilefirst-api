@@ -156,10 +156,12 @@ class RulesTest {
         assertFalse(Rules.isValidMsisdn("0590123456"));
         assertFalse(Rules.isValidMsisdn("06901234AB"));
         for (final var ok : List.of("0690585163", "06 90 58 51 63", "590690585163", "+590 690 58 51 63", "00590690585163", "596696123456",
+                "590590882164", "594594123456",
                 "33612345678", "+33 7 12 34 56 78")) {
             assertTrue(Rules.isValidContactMobile(ok), ok);
         }
-        for (final var ko : List.of("590590585163", "0590123456", "5906905851", "59069058516A", "44612345678", "+590-690585163x")) {
+        for (final var ko : List.of("0590123456", "5906905851", "5906905851634", "59069058516A", "44612345678", "+590-690585163x",
+                "610690585163")) {
             assertFalse(Rules.isValidContactMobile(ko), ko);
         }
         assertTrue(Rules.isValidRio("01P123456ABC"));
