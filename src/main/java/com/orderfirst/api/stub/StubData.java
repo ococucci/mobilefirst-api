@@ -67,11 +67,15 @@ final class StubData {
                         List.of(
                                 new Line("0690400500", "nb-200", "Forfait 200 Go 5G", 34.99, false, SimType.physique, List.of("international"), "2199207", "8933010000000000167"),
                                 new Line("0690400501", "nb-10", "Forfait 10 Go", 9.99, false, SimType.esim, List.of(), "2199208", "8933010000000000175"),
-                                // Ancienne offre retirée du catalogue ; la ligne porte aussi des services techniques.
                                 // Multi-SIM active avec 2 cartes (paramètre renseigné sur la ligne).
                                 lineWithParameters(new Line("0690400503", "nb-100", "Forfait 100 Go", 24.99, false, SimType.physique,
                                         List.of("multisim", "securite"), "2199210", "8933010000000000191"),
                                         Map.of("multisim", Map.of("FUOP_NbCartes", "VF_2"))),
+                                // Appels internationaux actifs, pays favori renseigné sur la ligne (paramètre en saisie libre).
+                                lineWithParameters(new Line("0690400504", "nb-100", "Forfait 100 Go", 24.99, false, SimType.physique,
+                                        List.of("international"), "2199211", "8933010000000000209"),
+                                        Map.of("international", Map.of("FUOP_PaysFavori", "HAITI"))),
+                                // Ancienne offre retirée du catalogue ; la ligne porte aussi des services techniques.
                                 new Line("0690400502", LEGACY_OFFER, "Forfait Pro 50 Go (ancienne offre)", 27.99, false, SimType.physique,
                                         List.of("tv-gratuite", "multisim", "service-voix", "messagerie-vocale", "engagement-initial"), "2199209", "8933010000000000183"))));
     }
@@ -130,12 +134,13 @@ final class StubData {
 
     /**
      * Paramètres des options : nombre de cartes de la Multi-SIM (liste, 1 carte par défaut) et numéro de série de la
-     * montre (saisie libre, à renseigner).
+     * montre (saisie libre, à renseigner), pays favori des appels internationaux (saisie libre, FRANCE par défaut).
      */
     private static final Map<String, List<OptionParameter>> PARAMETERS = Map.of(
             "multisim", List.of(new OptionParameter("FUOP_NbCartes", "Nombre de cartes SIM", "VF_1",
                     ordered("VF_1", "1 carte", "VF_2", "2 cartes"))),
-            "montre", List.of(new OptionParameter("FUOP_SerieMontre", "N° de série de la montre", null, Map.of())));
+            "montre", List.of(new OptionParameter("FUOP_SerieMontre", "N° de série de la montre", null, Map.of())),
+            "international", List.of(new OptionParameter("FUOP_PaysFavori", "Pays favori", "FRANCE", Map.of())));
 
     /** Identifiants BSCS des offres et des options (bouchon). */
     private static final Map<String, String> OFFER_BSCS_IDS = Map.of(
