@@ -31,6 +31,11 @@ public class OrderRequest {
     private Flow flow;
     private String customerId;
     private String lineMsisdn;
+    /**
+     * Numéro saisi à l'écran Nouvelle demande pour rechercher le client (chiffres seuls), repris tel quel pour la
+     * traçabilité ; peut différer de lineMsisdn (ligne choisie) et est absent si le client a été trouvé autrement.
+     */
+    private String searchMsisdn;
     private Identity holder;
     private Address billingAddress;
     private NumberChoice number;
@@ -98,6 +103,14 @@ public class OrderRequest {
 
     public void setLineMsisdn(final String lineMsisdn) {
         this.lineMsisdn = lineMsisdn;
+    }
+
+    public String getSearchMsisdn() {
+        return searchMsisdn;
+    }
+
+    public void setSearchMsisdn(final String searchMsisdn) {
+        this.searchMsisdn = searchMsisdn;
     }
 
     public Identity getHolder() {
@@ -265,16 +278,16 @@ public class OrderRequest {
     @Override
     public boolean equals(final Object o) {
         return this == o || o instanceof final OrderRequest that
-                && Objects.equals(flow, that.flow) && Objects.equals(customerId, that.customerId) && Objects.equals(lineMsisdn, that.lineMsisdn) && Objects.equals(holder, that.holder) && Objects.equals(billingAddress, that.billingAddress) && Objects.equals(number, that.number) && Objects.equals(offer, that.offer) && Objects.equals(promo, that.promo) && Objects.equals(openMl, that.openMl) && Objects.equals(options, that.options) && Objects.equals(changeService, that.changeService) && Objects.equals(openMlSponsor, that.openMlSponsor) && Objects.equals(openMlConditionsAccepted, that.openMlConditionsAccepted) && Objects.equals(sim, that.sim) && Objects.equals(terminal, that.terminal) && Objects.equals(ibanToken, that.ibanToken) && Objects.equals(simReason, that.simReason) && Objects.equals(contractRef, that.contractRef) && Objects.equals(contractSigned, that.contractSigned) && Objects.equals(cgvAccepted, that.cgvAccepted) && Objects.equals(privacyAccepted, that.privacyAccepted);
+                && Objects.equals(flow, that.flow) && Objects.equals(customerId, that.customerId) && Objects.equals(lineMsisdn, that.lineMsisdn) && Objects.equals(searchMsisdn, that.searchMsisdn) && Objects.equals(holder, that.holder) && Objects.equals(billingAddress, that.billingAddress) && Objects.equals(number, that.number) && Objects.equals(offer, that.offer) && Objects.equals(promo, that.promo) && Objects.equals(openMl, that.openMl) && Objects.equals(options, that.options) && Objects.equals(changeService, that.changeService) && Objects.equals(openMlSponsor, that.openMlSponsor) && Objects.equals(openMlConditionsAccepted, that.openMlConditionsAccepted) && Objects.equals(sim, that.sim) && Objects.equals(terminal, that.terminal) && Objects.equals(ibanToken, that.ibanToken) && Objects.equals(simReason, that.simReason) && Objects.equals(contractRef, that.contractRef) && Objects.equals(contractSigned, that.contractSigned) && Objects.equals(cgvAccepted, that.cgvAccepted) && Objects.equals(privacyAccepted, that.privacyAccepted);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(flow, customerId, lineMsisdn, holder, billingAddress, number, offer, promo, openMl, options, changeService, openMlSponsor, openMlConditionsAccepted, sim, terminal, ibanToken, simReason, contractRef, contractSigned, cgvAccepted, privacyAccepted);
+        return Objects.hash(flow, customerId, lineMsisdn, searchMsisdn, holder, billingAddress, number, offer, promo, openMl, options, changeService, openMlSponsor, openMlConditionsAccepted, sim, terminal, ibanToken, simReason, contractRef, contractSigned, cgvAccepted, privacyAccepted);
     }
 
     @Override
     public String toString() {
-        return "OrderRequest[" + "flow=" + flow + ", " + "customerId=" + customerId + ", " + "lineMsisdn=" + lineMsisdn + ", " + "holder=" + holder + ", " + "billingAddress=" + billingAddress + ", " + "number=" + number + ", " + "offer=" + offer + ", " + "promo=" + promo + ", " + "openMl=" + openMl + ", " + "options=" + options + ", " + "changeService=" + changeService + ", " + "openMlSponsor=" + openMlSponsor + ", " + "openMlConditionsAccepted=" + openMlConditionsAccepted + ", " + "sim=" + sim + ", " + "terminal=" + terminal + ", " + "ibanToken=" + ibanToken + ", " + "simReason=" + simReason + ", " + "contractRef=" + contractRef + ", " + "contractSigned=" + contractSigned + ", " + "cgvAccepted=" + cgvAccepted + ", " + "privacyAccepted=" + privacyAccepted + "]";
+        return "OrderRequest[" + "flow=" + flow + ", " + "customerId=" + customerId + ", " + "lineMsisdn=" + lineMsisdn + ", " + "searchMsisdn=" + searchMsisdn + ", " + "holder=" + holder + ", " + "billingAddress=" + billingAddress + ", " + "number=" + number + ", " + "offer=" + offer + ", " + "promo=" + promo + ", " + "openMl=" + openMl + ", " + "options=" + options + ", " + "changeService=" + changeService + ", " + "openMlSponsor=" + openMlSponsor + ", " + "openMlConditionsAccepted=" + openMlConditionsAccepted + ", " + "sim=" + sim + ", " + "terminal=" + terminal + ", " + "ibanToken=" + ibanToken + ", " + "simReason=" + simReason + ", " + "contractRef=" + contractRef + ", " + "contractSigned=" + contractSigned + ", " + "cgvAccepted=" + cgvAccepted + ", " + "privacyAccepted=" + privacyAccepted + "]";
     }
 }

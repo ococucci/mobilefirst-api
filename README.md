@@ -66,7 +66,9 @@ Les erreurs sortent au format ProblemDetail (RFC 7807) :
 
 ### Commande (`POST /contracts` et `POST /orders`)
 
-Le même corps sert à générer le contrat puis à valider la commande. Les champs dépendent de `flow` :
+Le même corps sert à générer le contrat puis à valider la commande. Sur tous les parcours, `searchMsisdn` porte
+le numéro saisi pour rechercher le client (chiffres seuls, repris tel quel ; il peut différer de `lineMsisdn`).
+Les autres champs dépendent de `flow` :
 
 | `flow` | Champs |
 | --- | --- |

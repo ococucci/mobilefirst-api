@@ -516,6 +516,16 @@ class OrderFirstApiTest {
     }
 
     @Test
+    void searchMsisdnIsKeptInThePublishedOrder() throws Exception {
+        send("/api/v1/orders", """
+                {"flow":"options","customerId":"CL-000101","lineMsisdn":"0690123456","searchMsisdn":"0690123457",
+                 "options":[{"id":"europe"},{"id":"securite"}],"cgvAccepted":true,"privacyAccepted":true}""")
+                .andExpect(status().isCreated());
+        assertEquals("0690123457", published().getOrder().getSearchMsisdn());
+        assertEquals("0690123456", published().getOrder().getLineMsisdn());
+    }
+
+    @Test
     void changingAnOptionParameterIsAModification() throws Exception {
         // Ligne avec Multi-SIM à 2 cartes : sans changement, refusé ; passage à 1 carte : une modification (modify).
         final var order = """
