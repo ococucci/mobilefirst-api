@@ -252,6 +252,11 @@ public class OrderService {
                     r.setIbanToken(stored);
                 }
             }
+            // Titulaire du compte saisi avec l'IBAN (peut différer du titulaire de la ligne).
+            v.check(isBlank(r.getIbanHolder()), "ibanHolder", "Le titulaire du compte est obligatoire.");
+            if (!isBlank(r.getIbanHolder())) {
+                r.setIbanHolder(r.getIbanHolder().trim());
+            }
         }
         final var msisdn = r.getNumber() == null ? "" : Rules.digits(
                 r.getNumber().getMode() == NumberMode.portabilite ? r.getNumber().getPortedMsisdn() : r.getNumber().getMsisdn());

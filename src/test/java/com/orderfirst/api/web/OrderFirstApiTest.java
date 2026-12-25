@@ -90,12 +90,12 @@ class OrderFirstApiTest {
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
-    /** Enregistre le mandat SEPA et renvoie le champ de la commande : "ibanToken":{...}. */
+    /** Enregistre le mandat SEPA et renvoie les champs de la commande : "ibanToken":{...},"ibanHolder":"…". */
     private String mandate() throws Exception {
         final var body = send("/api/v1/sepa-mandates", """
                 {"holder":"Marie Dupont","iban":"FR76 3000 6000 0112 3456 7890 189"}""")
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return "\"ibanToken\":" + body;
+        return "\"ibanToken\":" + body + ",\"ibanHolder\":\" Marie Dupont \"";
     }
 
     private String contract(final String order) throws Exception {
@@ -593,6 +593,11 @@ class OrderFirstApiTest {
         send("/api/v1/contracts", order.formatted(MARIE, ADDRESS, "\"ibanToken\":null"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("ibanToken"));
+        // Titulaire du compte obligatoire avec le mandat.
+        send("/api/v1/contracts", order.formatted(MARIE, ADDRESS, fields.replace("\"ibanHolder\":\" Marie Dupont \"", "\"ibanHolder\":\"  \"")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("ibanHolder"))
+                .andExpect(jsonPath("$.errors[0].message").value("Le titulaire du compte est obligatoire."));
         // Le mandat renvoie aussi la banque, l'agence, le BIC et l'état.
         assertTrue(fields.contains("\"bankName\":\"CREDIT AGRICOLE S A\""));
         assertTrue(fields.contains("\"codeBic\":\"AGRIFRPPXXX\""));
@@ -608,6 +613,8 @@ class OrderFirstApiTest {
         assertEquals("FRANCE", token.getBankBranchName());
         assertEquals("AGRIFRPPXXX", token.getCodeBic());
         assertEquals("TOKENIZED", token.getStatus());
+        // Titulaire du compte saisi avec l'IBAN, repris (sans espaces autour) dans la commande publiée.
+        assertEquals("Marie Dupont", published().getOrder().getIbanHolder());
     }
 
     @Test
