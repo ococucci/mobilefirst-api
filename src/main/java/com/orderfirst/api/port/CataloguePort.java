@@ -1,5 +1,6 @@
 package com.orderfirst.api.port;
 
+import com.orderfirst.api.model.Scoring;
 import com.orderfirst.api.model.Segmentation;
 
 import com.orderfirst.api.model.Offer;
@@ -16,6 +17,8 @@ public interface CataloguePort {
      *                   null pour toutes les offres
      * @param segmentation segmentation du client (GP ou BUSINESS) pour ne proposer que les offres de son segment ;
      *                     null pour tous les segments
+     * @param scoring scoring du client (WHITE, GREEN, ORANGE, RED, BLACK) pour ne proposer que les offres qu'il peut
+     *                prendre ; null pour toutes
      */
-    List<Offer> offers(String territoire, Segmentation segmentation);
+    List<Offer> offers(String territoire, Segmentation segmentation, Scoring scoring);
 }

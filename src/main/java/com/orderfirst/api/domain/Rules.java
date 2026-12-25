@@ -12,6 +12,7 @@ import com.orderfirst.api.model.OptionParameter;
 import com.orderfirst.api.model.ParameterValue;
 import com.orderfirst.api.model.Promo;
 import com.orderfirst.api.model.Score;
+import com.orderfirst.api.model.Scoring;
 import com.orderfirst.api.model.Segmentation;
 import com.orderfirst.api.model.Customer;
 import com.orderfirst.api.model.CustomerType;
@@ -246,6 +247,18 @@ public final class Rules {
             return "STMARTIN";
         }
         return "GUADELOUPE";
+    }
+
+    /** Scoring transmis au catalogue pour un score de l'application : vert → GREEN, orange → ORANGE, rouge → RED. */
+    public static Scoring scoring(final Score score) {
+        if (score == null) {
+            return null;
+        }
+        return switch (score) {
+            case vert -> Scoring.GREEN;
+            case orange -> Scoring.ORANGE;
+            case rouge -> Scoring.RED;
+        };
     }
 
     /** Segmentation du client pour le catalogue : BUSINESS pour une entreprise, GP sinon (comme le front). */

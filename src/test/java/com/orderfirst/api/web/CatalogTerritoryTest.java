@@ -1,5 +1,6 @@
 package com.orderfirst.api.web;
 
+import com.orderfirst.api.model.Scoring;
 import com.orderfirst.api.model.Segmentation;
 import com.orderfirst.api.port.CataloguePort;
 import com.orderfirst.api.port.EligibleOptionsPort;
@@ -36,18 +37,29 @@ class CatalogTerritoryTest {
         mvc.perform(get("/api/v1/catalog/offers").param("territoire", "GUADELOUPE"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").exists());
-        verify(catalogue).offers("GUADELOUPE", null);
+        verify(catalogue).offers("GUADELOUPE", null, null);
     }
 
     @Test
     void segmentationIsPassedToTheCatalogue() throws Exception {
         mvc.perform(get("/api/v1/catalog/offers").param("territoire", "MARTINIQUE").param("segmentation", "BUSINESS"))
                 .andExpect(status().isOk());
-        verify(catalogue).offers("MARTINIQUE", Segmentation.BUSINESS);
+        verify(catalogue).offers("MARTINIQUE", Segmentation.BUSINESS, null);
         mvc.perform(get("/api/v1/eligibleOffers/bl-60").param("territoire", "MARTINIQUE").param("segmentation", "GP"))
                 .andExpect(status().isOk());
-        verify(catalogue).offers("MARTINIQUE", Segmentation.GP);
+        verify(catalogue).offers("MARTINIQUE", Segmentation.GP, null);
         mvc.perform(get("/api/v1/catalog/offers").param("segmentation", "AUTRE")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void scoringIsPassedToTheCatalogue() throws Exception {
+        mvc.perform(get("/api/v1/catalog/offers").param("territoire", "GUADELOUPE").param("segmentation", "GP").param("scoring", "ORANGE"))
+                .andExpect(status().isOk());
+        verify(catalogue).offers("GUADELOUPE", Segmentation.GP, Scoring.ORANGE);
+        mvc.perform(get("/api/v1/eligibleOffers/bl-60").param("territoire", "GUYANE").param("scoring", "BLACK"))
+                .andExpect(status().isOk());
+        verify(catalogue).offers("GUYANE", null, Scoring.BLACK);
+        mvc.perform(get("/api/v1/catalog/offers").param("scoring", "VERT")).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -65,6 +77,6 @@ class CatalogTerritoryTest {
     @Test
     void withoutTerritoryAllOffers() throws Exception {
         mvc.perform(get("/api/v1/catalog/offers").param("territoire", " ")).andExpect(status().isOk());
-        verify(catalogue).offers(isNull(), isNull());
+        verify(catalogue).offers(isNull(), isNull(), isNull());
     }
 }

@@ -2,6 +2,7 @@ package com.orderfirst.api.web;
 
 import com.orderfirst.api.model.Country;
 import com.orderfirst.api.model.Offer;
+import com.orderfirst.api.model.Scoring;
 import com.orderfirst.api.model.Segmentation;
 import com.orderfirst.api.model.OfferOption;
 import com.orderfirst.api.model.SimReason;
@@ -46,8 +47,10 @@ public class CatalogController {
             @Parameter(description = "Territoire du catalogue (GUADELOUPE, MARTINIQUE, GUYANE, STMARTIN, STBARTHELEMY) : seules les offres vendables sur ce territoire")
             @RequestParam(required = false) final String territoire,
             @Parameter(description = "Segmentation du client : GP (particulier) ou BUSINESS (entreprise)")
-            @RequestParam(required = false) final Segmentation segmentation) {
-        return catalog.offers(territoire, segmentation);
+            @RequestParam(required = false) final Segmentation segmentation,
+            @Parameter(description = "Scoring du client : WHITE, GREEN, ORANGE, RED ou BLACK")
+            @RequestParam(required = false) final Scoring scoring) {
+        return catalog.offers(territoire, segmentation, scoring);
     }
 
     @Operation(summary = "Offres compatibles avec l'offre actuelle d'une ligne, pour un changement de forfait (service eligibleOffers)")
@@ -57,8 +60,10 @@ public class CatalogController {
             @Parameter(description = "Territoire du catalogue (GUADELOUPE, MARTINIQUE, GUYANE, STMARTIN, STBARTHELEMY)")
             @RequestParam(required = false) final String territoire,
             @Parameter(description = "Segmentation du client : GP (particulier) ou BUSINESS (entreprise)")
-            @RequestParam(required = false) final Segmentation segmentation) {
-        return catalog.eligibleOffers(offerId, territoire, segmentation);
+            @RequestParam(required = false) final Segmentation segmentation,
+            @Parameter(description = "Scoring du client : WHITE, GREEN, ORANGE, RED ou BLACK")
+            @RequestParam(required = false) final Scoring scoring) {
+        return catalog.eligibleOffers(offerId, territoire, segmentation, scoring);
     }
 
     @Operation(summary = "Options proposées en modification d'options pour une ligne de cette offre (service eligibleOptions)")

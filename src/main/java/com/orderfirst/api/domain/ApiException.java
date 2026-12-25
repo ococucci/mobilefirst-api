@@ -23,7 +23,9 @@ public class ApiException extends RuntimeException {
 
     /** Saisie invalide : un message par champ. */
     public static ApiException invalidFields(final Map<String, String> errors) {
-        return new ApiException(HttpStatus.BAD_REQUEST, "Saisie invalide", "Corrigez les champs en rouge pour continuer.", Map.copyOf(errors));
+        // Erreurs dans l'ordre où elles ont été détectées (Map.copyOf ne garde pas l'ordre).
+        return new ApiException(HttpStatus.BAD_REQUEST, "Saisie invalide", "Corrigez les champs en rouge pour continuer.",
+                java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(errors)));
     }
 
     /** Règle de gestion qui interdit l'opération (score rouge, commande en cours…). */

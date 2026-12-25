@@ -188,4 +188,12 @@ class RulesTest {
                 "holder.mobileContact", "holder.email"), List.copyOf(errors.keySet()));
         assertEquals("La date de naissance doit être dans le passé.", errors.get("holder.dateNaissance"));
     }
+
+    @Test
+    void scoringForTheCatalogue() {
+        assertEquals(com.orderfirst.api.model.Scoring.GREEN, Rules.scoring(com.orderfirst.api.model.Score.vert));
+        assertEquals(com.orderfirst.api.model.Scoring.ORANGE, Rules.scoring(com.orderfirst.api.model.Score.orange));
+        assertEquals(com.orderfirst.api.model.Scoring.RED, Rules.scoring(com.orderfirst.api.model.Score.rouge));
+        assertEquals(null, Rules.scoring(null));
+    }
 }
